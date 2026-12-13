@@ -33,20 +33,20 @@
 }
 
 html[data-theme='dark'] {
-  --c-bg: #181f1c;        /* deine Farbe */
-  --c-surface: #212a26;
-  --c-field: #181f1c;
-  --c-raised: #34403a;
-  --c-pressed: #2b3530;
-  --c-hairline: rgba(230, 235, 232, 0.1);
-  --c-text: #e6eae7;
-  --c-secondary: #a3ada8;
-  --c-muted: #6b7771;
+  --c-bg: #1f1e1d;        /* warmes Carbon-Schwarz */
+  --c-surface: #2a2927;
+  --c-field: #1f1e1d;
+  --c-raised: #3a3936;
+  --c-pressed: #33322f;
+  --c-hairline: rgba(236, 234, 230, 0.1);
+  --c-text: #eceae6;
+  --c-secondary: #a8a59e;
+  --c-muted: #77736c;
   --c-accent: #721214;
   --c-on-accent: #ffffff;
   --c-accent-line: #d9696b; /* auf Dunkel wäre #721214 als Linie kaum sichtbar */
   --c-positive: #7cc492;
-  --c-knob: #e6eae7;
+  --c-knob: #eceae6;
   color-scheme: dark;
 }
 

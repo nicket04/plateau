@@ -12,7 +12,7 @@
         var p = localStorage.getItem('plateau-theme')
         var dark = p === 'dark' || (p !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#181F1C' : '#D8CFBC')
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#1F1E1D' : '#D8CFBC')
       } catch (e) {}
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
