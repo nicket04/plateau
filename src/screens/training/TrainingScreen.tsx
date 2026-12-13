@@ -137,19 +137,24 @@ function Home(props: HomeProps) {
   const todays = useLiveQuery(async () => {
     const ws = await db.workouts.where('date').equals(today).sortBy('createdAt')
     return Promise.all(
-      ws.map(async (w) => ({
-        workout: w,
-        exerciseCount: await db.workoutExercises.where('workoutId').equals(w.id).count(),
-        templateName: w.templateId ? (await db.templates.get(w.templateId))?.name : undefined,
-      })),
+      ws.map(async (w) => {
+        const weIds = (await db.workoutExercises.where('workoutId').equals(w.id).primaryKeys()) as string[]
+        const sets = weIds.length ? await db.sets.where('workoutExerciseId').anyOf(weIds).toArray() : []
+        const work = sets.filter((s) => !s.isWarmup)
+        return {
+          workout: w,
+          exerciseCount: weIds.length,
+          doneCount: new Set(work.map((s) => s.workoutExerciseId)).size,
+          setCount: work.length,
+          templateName: w.templateId ? (await db.templates.get(w.templateId))?.name : undefined,
+        }
+      }),
     )
   }, [today])
 
   return (
-    <Screen title="Training">
+    <Screen title="Training" eyebrow={formatDateLong(today)}>
       <div className="stack">
-        <p className="muted subtitle">{formatDateLong(today)}</p>
-
         <WeekStrip today={today} />
 
         {backup?.remind && (
@@ -163,63 +168,64 @@ function Home(props: HomeProps) {
           </button>
         )}
 
-        {todays && todays.length > 0 && (
-          <section className="list-group">
-            <h2>Heute</h2>
-            <ul className="list">
-              {todays.map(({ workout, exerciseCount, templateName }) => (
-                <li key={workout.id}>
-                  <button className="list-item" onClick={() => onContinue(workout.id)}>
-                    <span className="list-item-main">
-                      <span>{templateName ? `${templateName} fortsetzen` : 'Training fortsetzen'}</span>
-                      <small className="muted">
-                        {exerciseCount} {exerciseCount === 1 ? 'Übung' : 'Übungen'}
-                      </small>
-                    </span>
-                    <Chevron />
-                  </button>
-                </li>
-              ))}
-            </ul>
+        {todays?.map(({ workout, exerciseCount, doneCount, setCount, templateName }) => (
+          <section key={workout.id} className="card hero" aria-label="Heutiges Training">
+            <div className="hero-text">
+              <span className="hero-label">Heute</span>
+              <h2 className="hero-title">{templateName ?? 'Freies Training'}</h2>
+              <span className="hero-meta">
+                {exerciseCount === 0
+                  ? 'noch keine Übungen'
+                  : `${doneCount} von ${exerciseCount} ${exerciseCount === 1 ? 'Übung' : 'Übungen'} · ${setCount} ${setCount === 1 ? 'Satz' : 'Sätze'}`}
+              </span>
+            </div>
+            {exerciseCount > 0 && (
+              <div className="progress" aria-hidden>
+                <span style={{ width: `${Math.round((doneCount / exerciseCount) * 100)}%` }} />
+              </div>
+            )}
+            <button className="btn-primary" onClick={() => onContinue(workout.id)}>
+              Fortsetzen
+              <svg viewBox="0 0 24 24" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
           </section>
-        )}
+        ))}
 
         {templates && (
-          <section className="list-group">
-            <h2>{templates.length > 0 ? 'Aus Vorlage starten' : 'Vorlagen'}</h2>
-            <ul className="list">
-              {templates.map((t) => (
-                <li key={t.id} className="row-with-action">
-                  <button className="list-item" onClick={() => onOpenTemplate(t.id)}>
-                    <span className="list-item-main">
-                      <span>{t.name}</span>
-                      <small className="muted">
-                        {t.exerciseIds.length} {t.exerciseIds.length === 1 ? 'Übung' : 'Übungen'}
-                      </small>
-                    </span>
-                  </button>
-                  <button className="start-tag" onClick={() => onStartTemplate(t.id)} aria-label={`${t.name} starten`}>
-                    Start
-                  </button>
-                </li>
-              ))}
-              <li>
-                <button className="list-item add-item" onClick={onNewTemplate}>
-                  + Neue Vorlage
-                </button>
-              </li>
-            </ul>
+          <>
+            <div className="section-head">
+              <h2 className="section-title">Vorlagen</h2>
+              <button className="text-btn" onClick={onNewTemplate}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+                Neue Vorlage
+              </button>
+            </div>
             {templates.length === 0 && (
               <p className="muted hint group-hint">
                 Mit Vorlagen startest du ein Training mit festen Übungen, z. B. „Push“ oder „Beine“.
               </p>
             )}
-          </section>
+            <div className="template-grid">
+              {templates.map((t) => (
+                <div key={t.id} className="template-card">
+                  <button className="template-open" onClick={() => onOpenTemplate(t.id)}>
+                    <span className="name">{t.name}</span>
+                    <small>
+                      {t.exerciseIds.length} {t.exerciseIds.length === 1 ? 'Übung' : 'Übungen'}
+                    </small>
+                  </button>
+                  <button className="play-btn" onClick={() => onStartTemplate(t.id)} aria-label={`${t.name} starten`}>
+                    <svg viewBox="0 0 24 24" aria-hidden><path d="M7 4.5v15l13-7.5z" /></svg>
+                  </button>
+                </div>
+              ))}
+              <button className="free-card" onClick={onStartFree}>
+                <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+                Freies Training
+              </button>
+            </div>
+          </>
         )}
-
-        <button className={templates?.length ? 'btn-secondary' : 'btn-primary btn-large'} onClick={onStartFree}>
-          Freies Training starten
-        </button>
       </div>
     </Screen>
   )

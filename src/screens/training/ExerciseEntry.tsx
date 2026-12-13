@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Exercise, type WorkoutSet } from '../../db'
+import { measureSummary } from '../../exercise'
 import { formatDateShort, formatSet, isEarlier, pickLastSession } from '../../logic'
 import { buildCompareRows, compareSet, newBestIds, stepFor, type CompareRow, type Delta, type SetField } from '../../entry'
 import {
@@ -9,7 +10,6 @@ import {
 import { Screen } from '../../components/Screen'
 import { DurationField, NumberField } from '../../components/NumberField'
 import { Chevron } from '../../components/ExerciseBrowser'
-import { Toggle } from '../../components/Toggle'
 import { swipeDirection } from '../../home'
 import type { NavDirection } from '../../nav'
 
@@ -45,8 +45,10 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
     const next = siblings[idx + 1]
     const prev = siblings[idx - 1]
     const nextExercise = next ? await db.exercises.get(next.exerciseId) : undefined
+    const template = workout.templateId ? await db.templates.get(workout.templateId) : undefined
     return {
       we, exercise, sets, last, earlier,
+      backLabel: template?.name ?? 'Übersicht',
       next: next && { id: next.id, name: nextExercise?.name ?? 'Nächste Übung' },
       prevId: prev?.id,
       position: { index: idx + 1, total: siblings.length },
@@ -92,7 +94,7 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
     )
   }
 
-  const { we, exercise, sets, last, earlier, next, position } = data
+  const { we, exercise, sets, last, earlier, next, position, backLabel } = data
   const rows = buildCompareRows(sets, last?.sets ?? [])
   const bests = newBestIds(exercise, sets, earlier)
   const todayRows = rows.filter((r) => r.today)
@@ -114,7 +116,7 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
     <Screen
       title={exercise.name}
       onBack={onBack}
-      backLabel="Übersicht"
+      backLabel={backLabel}
       action={position.total > 1 && (
         <span className="header-meta" aria-label={`Übung ${position.index} von ${position.total}, wischen zum Wechseln`}>
           {position.index} von {position.total}
@@ -142,7 +144,8 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
         )}
 
         <button className="btn-primary btn-large" onClick={add}>
-          + Satz
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+          Satz hinzufügen
         </button>
 
         <TodayNote workoutExerciseId={we.id} initial={we.note ?? ''} />
@@ -242,15 +245,16 @@ function ringClass(row: CompareRow, selected: boolean): string {
   return row.isWarmup ? 'ring warmup' : 'ring'
 }
 
-/** Der gewählte Satz groß: Plus/Minus pro Wert, Aufwärmsatz-Schalter, Löschen. */
+/** Der gewählte Satz groß: je Wert ein Feld mit Minus/Plus-Tasten, Aufwärmen-Schalter, Löschen. */
 function SetEditor({ exercise: ex, row, set: s, isBest }: { exercise: Exercise; row: CompareRow; set: WorkoutSet; isBest: boolean }) {
   const save = (patch: Parameters<typeof updateSet>[1]) => updateSet(s.id, patch)
-  const step = (field: SetField) => (dir: 1 | -1) => stepSetValue(s.id, field, stepFor(ex, field, s[field]), dir)
+  const stepOf = (field: SetField) => stepFor(ex, field, s[field])
+  const step = (field: SetField) => (dir: 1 | -1) => stepSetValue(s.id, field, stepOf(field), dir)
+  const kg = (n: number) => String(n).replace('.', ',')
 
   return (
     <section className="card set-editor" aria-label={row.isWarmup ? 'Aufwärmsatz bearbeiten' : `Satz ${row.label} bearbeiten`}>
       <div className="editor-head">
-        <span className="ring active">{row.label}</span>
         <span className="editor-title">
           <span>
             {row.isWarmup ? 'Aufwärmsatz' : `Satz ${row.label}`}
@@ -258,7 +262,14 @@ function SetEditor({ exercise: ex, row, set: s, isBest }: { exercise: Exercise; 
           </span>
           <small>{row.last ? `letztes Mal ${formatSet(ex, row.last)}` : 'kein Satz zum Vergleichen'}</small>
         </span>
-        <DeltaText delta={rowDelta(ex, row)} />
+        <button
+          type="button"
+          className={s.isWarmup ? 'chip-toggle on' : 'chip-toggle'}
+          aria-pressed={s.isWarmup}
+          onClick={() => save({ isWarmup: !s.isWarmup })}
+        >
+          Aufwärmen
+        </button>
         <button className="icon-btn" onClick={() => deleteSet(s.id)} aria-label="Satz löschen">
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
@@ -266,76 +277,89 @@ function SetEditor({ exercise: ex, row, set: s, isBest }: { exercise: Exercise; 
         </button>
       </div>
 
-      {ex.load === 'weight' && (
-        <Stepper name="Gewicht" onStep={step('weightKg')}>
-          <NumberField decimal label={ex.perDumbbell ? 'kg/Hantel' : 'kg'} value={s.weightKg} onCommit={(v) => save({ weightKg: v })} />
-        </Stepper>
-      )}
-      {ex.load === 'level' && (
-        <Stepper name="Stufe" onStep={step('level')}>
-          <NumberField label="Stufe" value={s.level} onCommit={(v) => save({ level: v })} />
-        </Stepper>
-      )}
-      {ex.tracksReps && (
-        <Stepper name="Wiederholungen" onStep={step('reps')}>
-          <NumberField label="Wdh." value={s.reps} onCommit={(v) => save({ reps: v })} />
-        </Stepper>
-      )}
-      {ex.tracksTime && (
-        <Stepper name="Zeit" onStep={step('durationSec')}>
-          <DurationField label="Zeit" value={s.durationSec} onCommit={(v) => save({ durationSec: v })} />
-        </Stepper>
-      )}
-
-      <Toggle label="Aufwärmsatz" checked={s.isWarmup} onChange={(v) => save({ isWarmup: v })} />
+      <div className="wells">
+        {ex.load === 'weight' && (
+          <Well name={ex.perDumbbell ? 'Pro Hantel' : 'Gewicht'} step={`± ${kg(stepOf('weightKg'))}`} onStep={step('weightKg')}>
+            <NumberField fit decimal name="Gewicht" label="kg" value={s.weightKg} onCommit={(v) => save({ weightKg: v })} />
+          </Well>
+        )}
+        {ex.load === 'level' && (
+          <Well name="Stufe" step="± 1" onStep={step('level')}>
+            <NumberField fit name="Stufe" label="" value={s.level} onCommit={(v) => save({ level: v })} />
+          </Well>
+        )}
+        {ex.tracksReps && (
+          <Well name="Wiederholungen" step="± 1" onStep={step('reps')}>
+            <NumberField fit name="Wiederholungen" label="Wdh." value={s.reps} onCommit={(v) => save({ reps: v })} />
+          </Well>
+        )}
+        {ex.tracksTime && (
+          <Well name="Zeit" step={`± ${stepOf('durationSec')} s`} onStep={step('durationSec')}>
+            <DurationField fit name="Zeit" label="" value={s.durationSec} onCommit={(v) => save({ durationSec: v })} />
+          </Well>
+        )}
+      </div>
     </section>
   )
 }
 
-/** Eingabefeld mit Minus links und Plus rechts. */
-function Stepper({ name, onStep, children }: { name: string; onStep: (dir: 1 | -1) => void; children: ReactNode }) {
+/** Ein Wert groß, darunter Minus und Plus als Tasten. */
+function Well({ name, step, onStep, children }: { name: string; step: string; onStep: (dir: 1 | -1) => void; children: ReactNode }) {
   return (
-    <div className="stepper">
-      <button type="button" className="step-btn" onClick={() => onStep(-1)} aria-label={`${name} verringern`}>
-        −
-      </button>
+    <div className="well">
+      <div className="well-head">
+        <span>{name}</span>
+        <span>{step}</span>
+      </div>
       {children}
-      <button type="button" className="step-btn" onClick={() => onStep(1)} aria-label={`${name} erhöhen`}>
-        +
-      </button>
+      <div className="keys">
+        <button type="button" className="key" onClick={() => onStep(-1)} aria-label={`${name} verringern`}>
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M5 12h14" /></svg>
+        </button>
+        <button type="button" className="key" onClick={() => onStep(1)} aria-label={`${name} erhöhen`}>
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+      </div>
     </div>
   )
 }
 
-/** Dauerhafte Notiz der Übung (z. B. Sitzhöhe) – immer sichtbar, antippen zum Bearbeiten. */
+/** Zeile unter dem Titel (Kategorie, Messgrößen, „Notiz“) und die dauerhafte Notiz der Übung (z. B. Sitzhöhe). */
 function ExerciseNote({ exercise }: { exercise: Exercise }) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(exercise.note)
 
-  if (editing) {
-    return (
-      <textarea
-        className="input"
-        rows={2}
-        autoFocus
-        value={text}
-        placeholder="z. B. Sitzhöhe 4, Griff eng"
-        onChange={(e) => setText(e.target.value)}
-        onBlur={async () => {
-          await db.exercises.update(exercise.id, { note: text.trim() })
-          setEditing(false)
-        }}
-      />
-    )
-  }
-  return exercise.note ? (
-    <button className="exercise-note" onClick={() => setEditing(true)}>
-      {exercise.note}
-    </button>
-  ) : (
-    <button className="link-btn" onClick={() => setEditing(true)}>
-      + Notiz zur Übung
-    </button>
+  return (
+    <>
+      <div className="entry-sub">
+        <span className="muted">{[exercise.category, measureSummary(exercise)].filter(Boolean).join(' · ')}</span>
+        {!editing && (
+          <button className="text-btn" onClick={() => setEditing(true)}>
+            {exercise.note ? 'Notiz ändern' : 'Notiz'}
+          </button>
+        )}
+      </div>
+      {editing ? (
+        <textarea
+          className="input"
+          rows={2}
+          autoFocus
+          value={text}
+          placeholder="z. B. Sitzhöhe 4, Griff eng"
+          onChange={(e) => setText(e.target.value)}
+          onBlur={async () => {
+            await db.exercises.update(exercise.id, { note: text.trim() })
+            setEditing(false)
+          }}
+        />
+      ) : (
+        exercise.note && (
+          <button className="exercise-note" onClick={() => setEditing(true)}>
+            {exercise.note}
+          </button>
+        )
+      )}
+    </>
   )
 }
 

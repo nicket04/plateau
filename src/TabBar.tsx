@@ -43,7 +43,7 @@ export function TabBar({ active, onChange }: { active: Tab; onChange: (t: Tab) =
           onClick={() => onChange(t.id)}
           aria-current={t.id === active ? 'page' : undefined}
         >
-          {t.icon}
+          <span className="tab-icon" aria-hidden>{t.icon}</span>
           <span>{t.label}</span>
         </button>
       ))}

@@ -5,7 +5,14 @@ interface Props {
   label: string
   value: number | undefined
   onCommit: (value: number | undefined) => void
+  /** Name fürs Vorlesen, wenn label nur eine Einheit ist (z. B. „Gewicht“ bei „kg“). */
+  name?: string
+  /** Feld so breit wie der Wert, Einheit direkt dahinter. */
+  fit?: boolean
 }
+
+/** Breite für fit: so viele Zeichen wie der Text (oder der Platzhalter) hat. */
+const fitWidth = (text: string, placeholder: string) => ({ width: `calc(${Math.max(text.length || placeholder.length, 1)}ch + 4px)` })
 
 /** Wert → Text fürs Eingabefeld (ohne Tausenderpunkt, mit Komma). */
 const toText = (n: number | undefined) => (n == null ? '' : String(n).replace('.', ','))
@@ -14,7 +21,7 @@ const toText = (n: number | undefined) => (n == null ? '' : String(n).replace('.
  * Zahlenfeld mit eigener Text-Zwischenablage, damit Eingaben wie "22," möglich sind.
  * Gültige Werte werden sofort gespeichert (onCommit), ungültige ignoriert.
  */
-export function NumberField({ label, value, onCommit, decimal = false }: Props & { decimal?: boolean }) {
+export function NumberField({ label, value, onCommit, name, fit, decimal = false }: Props & { decimal?: boolean }) {
   const [text, setText] = useState(toText(value))
   const focused = useRef(false)
 
@@ -24,11 +31,13 @@ export function NumberField({ label, value, onCommit, decimal = false }: Props &
   }, [value])
 
   return (
-    <label className="num-field">
+    <label className={fit ? 'num-field fit' : 'num-field'}>
       <input
         className="input num"
         type="text"
         inputMode={decimal ? 'decimal' : 'numeric'}
+        aria-label={name}
+        style={fit ? fitWidth(text, '–') : undefined}
         value={text}
         placeholder="–"
         onFocus={(e) => {
@@ -51,7 +60,7 @@ export function NumberField({ label, value, onCommit, decimal = false }: Props &
 }
 
 /** Zeitfeld: Ziffern tippen, "130" wird zu 1:30. */
-export function DurationField({ label, value, onCommit }: Props) {
+export function DurationField({ label, value, onCommit, name, fit }: Props) {
   const toTime = (s: number | undefined) => (s == null ? '' : formatDuration(s))
   const [text, setText] = useState(toTime(value))
   const focused = useRef(false)
@@ -61,11 +70,13 @@ export function DurationField({ label, value, onCommit }: Props) {
   }, [value])
 
   return (
-    <label className="num-field">
+    <label className={fit ? 'num-field fit' : 'num-field'}>
       <input
         className="input num"
         type="text"
         inputMode="numeric"
+        aria-label={name}
+        style={fit ? fitWidth(text, 'm:ss') : undefined}
         value={text}
         placeholder="m:ss"
         onFocus={() => (focused.current = true)}
