@@ -3,8 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#181717" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#D8CFBC" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Hell/Dunkel sofort setzen, bevor die Seite gezeichnet wird (kein Aufblitzen).
+      // Gleiche Logik wie in src/theme.ts.
+      try {
+        var p = localStorage.getItem('plateau-theme')
+        var dark = p === 'dark' || (p !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#181F1C' : '#D8CFBC')
+      } catch (e) {}
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

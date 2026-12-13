@@ -4,6 +4,8 @@ import { db } from '../../db'
 import { Screen } from '../../components/Screen'
 import { Chevron } from '../../components/ExerciseBrowser'
 import { StatusCard } from './StatusCard'
+import { Segmented } from '../../components/Segmented'
+import { setThemePref, useThemePref, type ThemePref } from '../../theme'
 import { TemplatesScreen } from './TemplatesScreen'
 import { BackupScreen } from './BackupScreen'
 import { formatBackupAge, getLastBackupAt, needsBackupReminder } from '../../backup'
@@ -13,6 +15,7 @@ export type MoreView = 'menu' | 'templates' | 'backup'
 /** Mehr-Tab: Vorlagen, Backup, Infos. */
 export function MoreScreen({ initialView = 'menu' }: { initialView?: MoreView }) {
   const [view, setView] = useState<MoreView>(initialView)
+  const themePref = useThemePref()
   const templateCount = useLiveQuery(() => db.templates.count(), [])
   const backupInfo = useLiveQuery(async () => {
     const last = await getLastBackupAt()
@@ -50,6 +53,19 @@ export function MoreScreen({ initialView = 'menu' }: { initialView?: MoreView })
             </button>
           </li>
         </ul>
+        <section className="card">
+          <h2>Darstellung</h2>
+          <Segmented<ThemePref>
+            ariaLabel="Darstellung"
+            options={[
+              { value: 'system', label: 'System' },
+              { value: 'light', label: 'Hell' },
+              { value: 'dark', label: 'Dunkel' },
+            ]}
+            value={themePref}
+            onChange={setThemePref}
+          />
+        </section>
         <StatusCard />
         <button className="btn-secondary" onClick={() => location.reload()}>
           Neu laden

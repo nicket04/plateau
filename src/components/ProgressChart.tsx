@@ -1,12 +1,8 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 import type { ChartMetric } from '../db'
 import { formatAxisValue, yAxisTicks, type ChartPoint } from '../chart'
+import { cssColor, useTheme } from '../theme'
 
-// Farben aus dem Design (Recharts braucht echte Werte statt CSS-Variablen).
-const ACCENT = '#8D0000'
-const SECONDARY = '#9A9999'
-const HAIRLINE = 'rgba(212, 212, 212, 0.08)'
-const TEXT = '#D4D4D4'
 const DAY = 24 * 60 * 60 * 1000
 
 interface Props {
@@ -18,6 +14,12 @@ interface Props {
 
 /** Liniengraph: X = Datum, ein Punkt pro Training. Punkte antippen wählt sie aus. */
 export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
+  // Farben aus den CSS-Variablen des aktuellen Modus (Recharts braucht echte Werte).
+  const theme = useTheme()
+  const ACCENT = cssColor('--c-accent-line')
+  const SECONDARY = cssColor('--c-secondary')
+  const HAIRLINE = cssColor('--c-hairline')
+  const SURFACE = cssColor('--c-surface')
   const xs = points.map((p) => p.x)
   const min = Math.min(...xs)
   const max = Math.max(...xs)
@@ -40,7 +42,7 @@ export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
   }
 
   return (
-    <div className="chart">
+    <div className="chart" data-theme-key={theme}>
       <ResponsiveContainer width="100%" height={220}>
         <LineChart data={points} margin={{ top: 12, right: 16, bottom: 4, left: 0 }}>
           <CartesianGrid stroke={HAIRLINE} vertical={false} />
@@ -85,7 +87,7 @@ export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
                     cx={cx}
                     cy={cy}
                     r={selected ? 7 : latest ? 5.5 : 3.5}
-                    fill={selected ? TEXT : ACCENT}
+                    fill={selected ? SURFACE : ACCENT}
                     stroke={selected ? ACCENT : 'none'}
                     strokeWidth={selected ? 3 : 0}
                   />

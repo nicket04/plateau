@@ -5,6 +5,12 @@ import App from './App'
 import { requestPersistentStorage } from './storage'
 import { ensureSeeded } from './seed'
 import { fixIosViewport } from './viewportFix'
+import { initTheme } from './theme'
+// Schriften liegen in der App (offline verfügbar): Fraunces für Titel, Inter für alles andere.
+import '@fontsource/fraunces/latin-500.css'
+import '@fontsource/inter/latin-400.css'
+import '@fontsource/inter/latin-500.css'
+import '@fontsource/inter/latin-600.css'
 import './index.css'
 
 // Service Worker registrieren (nur im Build aktiv). Findet er eine neue Version,
@@ -22,6 +28,7 @@ registerSW({
 })
 void requestPersistentStorage()
 void ensureSeeded()
+initTheme()
 fixIosViewport()
 
 // Ist die Bildschirmtastatur offen (ein Eingabefeld hat den Fokus), wird die Tab-Leiste

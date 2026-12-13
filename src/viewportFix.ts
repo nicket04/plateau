@@ -20,8 +20,19 @@ function applyScreenHeight() {
   root.style.setProperty('--app-h', `${portrait ? long : short}px`)
 }
 
+// Nur nötig, wenn die Seite unter der Statusleiste liegt (Stil „black-translucent“):
+// Dann ist der obere Sicherheitsabstand größer als 0.
+function topInset(): number {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none'
+  document.body.appendChild(probe)
+  const h = probe.offsetHeight
+  probe.remove()
+  return h
+}
+
 export function fixIosViewport() {
-  if (!isStandalone()) return
+  if (!isStandalone() || topInset() === 0) return
   document.documentElement.classList.add('standalone')
   applyScreenHeight()
   window.addEventListener('resize', applyScreenHeight)
