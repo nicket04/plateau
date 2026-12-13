@@ -4,14 +4,14 @@
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises'
 import sharp from 'sharp'
 
-const C = { beige: '#D8CFBC', carbon: '#1F1E1D', red: '#721214' }
+const C = { beige: '#D8CFBC', kreide: '#F3F2EF', carbon: '#1F1E1D', red: '#721214' }
 
 // App-Icon: Hintergrund, Stange + äußere Scheiben, innere Scheiben
 const ICON = { bg: C.carbon, bar: C.beige, plates: C.red }
 
 // Startbild: nur die Hantel (ohne Kachel) auf dem App-Hintergrund – passend zur Systemeinstellung
 const SPLASH = {
-  light: { bg: C.beige, bar: C.carbon, plates: C.red },
+  light: { bg: C.kreide, bar: C.carbon, plates: C.red },
   dark: { bg: C.carbon, bar: C.beige, plates: C.red },
 }
 

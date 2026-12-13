@@ -2,15 +2,18 @@
    Hell ist der Grundzustand; html[data-theme="dark"] schaltet auf Dunkel.
    Welcher Modus gilt, setzt theme.ts (System / Hell / Dunkel unter Mehr). */
 :root {
-  --c-bg: #d8cfbc;        /* App-Hintergrund (deine Farbe) */
-  --c-surface: #eee8dc;   /* Karten, Tab-Leiste */
-  --c-field: #e2dbcb;     /* Felder und Schalter-Spur auf Karten */
-  --c-raised: #faf7f1;    /* aktives Segment, hervorgehobene Zeile */
-  --c-pressed: #e2dbcb;   /* gedrückte Zeilen und Buttons */
-  --c-hairline: rgba(40, 32, 22, 0.12); /* feine Rahmen und Linien */
-  --c-text: #1f1a14;      /* Haupttext, Icons */
-  --c-secondary: #5a5246; /* Untertitel, Hinweise, Beschriftungen */
-  --c-muted: #8c8373;     /* Aufwärmsätze, Deaktiviertes, Deko */
+  /* Farbschema „Kreide“: Spiegelbild des dunklen Modus – gleicher warmer Ton, fast ohne Farbe */
+  --c-bg: #f3f2ef;        /* App-Hintergrund */
+  --c-surface: #ffffff;   /* Karten, Tab-Leiste */
+  --c-field: #edece9;     /* Felder und Tasten auf Karten */
+  --c-raised: #ffffff;    /* aktives Segment */
+  --c-pressed: #e6e5e1;   /* gedrückte Zeilen und Buttons */
+  --c-hairline: rgba(31, 30, 29, 0.1); /* feine Rahmen und Linien */
+  --c-card-edge: 0 0 0 1px rgba(31, 30, 29, 0.04), 0 1px 2px rgba(31, 30, 29, 0.05); /* Kante weißer Karten */
+  --c-tab-edge: 0 -1px 0 rgba(31, 30, 29, 0.08);
+  --c-text: #1f1e1d;      /* Haupttext, Icons (= Hintergrund des dunklen Modus) */
+  --c-secondary: #65625c; /* Untertitel, Hinweise, Beschriftungen */
+  --c-muted: #8a867f;     /* Aufwärmsätze, Deaktiviertes, Deko */
   --c-accent: #721214;    /* Hauptaktion (Fläche) – deine Kontrastfarbe */
   --c-on-accent: #ffffff; /* Text auf der Akzentfläche */
   --c-accent-line: #721214; /* Akzent als Linie/Ring/Text (Graph, aktiver Satz) */
@@ -38,6 +41,8 @@ html[data-theme='dark'] {
   --c-raised: #3a3936;
   --c-pressed: #33322f;
   --c-hairline: rgba(236, 234, 230, 0.1);
+  --c-card-edge: none;    /* im Dunkeln trennen die Flächenstufen */
+  --c-tab-edge: none;
   --c-text: #eceae6;
   --c-secondary: #a8a59e;
   --c-muted: #77736c;
@@ -112,6 +117,7 @@ body.keyboard-open .sticky-bottom { bottom: 12px; }
   z-index: 20;
   display: flex;
   background: var(--c-surface);
+  box-shadow: var(--c-tab-edge);
   padding-bottom: env(safe-area-inset-bottom);
 }
 /* Installierte App auf dem iPhone: Leiste von oben an der echten Bildschirmhöhe
@@ -147,7 +153,7 @@ html.standalone .tab-bar {
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .stack-tight { display: flex; flex-direction: column; gap: 8px; }
 
-.card { background: var(--c-surface); border-radius: var(--radius); padding: 16px; }
+.card { background: var(--c-surface); border-radius: var(--radius); padding: 16px; box-shadow: var(--c-card-edge); }
 .card h2, .list-group h2 { font-size: 15px; font-weight: 600; color: var(--c-secondary); }
 .card h2 { margin-bottom: 8px; }
 
@@ -248,7 +254,7 @@ select.input {
   display: flex; flex-direction: column; gap: 12px;
   margin-bottom: 8px;
 }
-.search { background: var(--c-surface); border-color: transparent; }
+.search { background: var(--c-surface); border-color: transparent; box-shadow: var(--c-card-edge); }
 
 .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
@@ -257,6 +263,7 @@ select.input {
   min-height: 36px; padding: 0 16px;
   border: 0; border-radius: 18px;
   background: var(--c-surface); color: var(--c-text);
+  box-shadow: var(--c-card-edge);
   font-size: 15px;
 }
 .chip.active { background: var(--c-accent); color: var(--c-on-accent); }
@@ -265,7 +272,7 @@ select.input {
 .list-group h2 { margin: 0 4px 8px; }
 .list-item.add-item { color: var(--c-accent-line); font-weight: 500; }
 .group-hint { margin-top: 8px; }
-.list { list-style: none; margin: 0; padding: 0; background: var(--c-surface); border-radius: var(--radius); overflow: hidden; }
+.list { list-style: none; margin: 0; padding: 0; background: var(--c-surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--c-card-edge); }
 .list li + li { border-top: 1px solid var(--c-bg); }
 .list-item {
   width: 100%; min-height: 56px;

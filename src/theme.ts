@@ -10,7 +10,7 @@ export type Theme = 'light' | 'dark'
 const KEY = 'plateau-theme'
 const EVENT = 'plateau-theme-change'
 /** Hintergrundfarben je Modus – für die Statusleiste (theme-color). */
-export const THEME_BG: Record<Theme, string> = { light: '#D8CFBC', dark: '#1F1E1D' }
+export const THEME_BG: Record<Theme, string> = { light: '#F3F2EF', dark: '#1F1E1D' }
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
 
