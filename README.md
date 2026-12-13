@@ -97,6 +97,36 @@ in Numbers oder Excel. Zum Wiederherstellen eignet sich nur die JSON-Datei.
 Das JSON-Format hat ein Feld `schemaVersion`. Ändert sich das Datenformat in einer späteren Version,
 wandelt die App ältere Backups beim Import um.
 
-## Deployment
+## Deployment (GitHub Pages)
 
-Folgt in Schritt 9 (GitHub Pages).
+Die App läuft unter **https://nicket04.github.io/plateau/**.
+
+Veröffentlicht wird automatisch: Bei jedem `git push` auf `main` startet der Workflow
+`.github/workflows/deploy.yml` auf GitHub. Er installiert die Abhängigkeiten, führt die Tests aus
+(schlägt einer fehl, wird nichts veröffentlicht), baut die App mit `BASE_PATH=/plateau/` und lädt
+sie auf GitHub Pages hoch. Das dauert etwa eine Minute; den Fortschritt siehst du im Repo unter
+**Actions** oder im Terminal:
+
+```bash
+gh run watch
+```
+
+Einmalige Einrichtung (schon erledigt):
+
+```bash
+gh auth login                               # bei GitHub anmelden
+gh auth refresh -h github.com -s workflow   # Recht, Workflows hochzuladen
+gh repo create plateau --public --source=. --remote=origin --push
+gh api -X POST repos/nicket04/plateau/pages -f build_type=workflow   # Pages über Actions
+```
+
+## Auf dem iPhone installieren
+
+1. In **Safari** https://nicket04.github.io/plateau/ öffnen (andere Browser können unter iOS keine Web-App installieren).
+2. Unten auf **Teilen** (Quadrat mit Pfeil nach oben) tippen.
+3. Nach unten scrollen → **„Zum Home-Bildschirm“** → **Hinzufügen**.
+4. Plateau ab jetzt nur noch über das Icon auf dem Home-Bildschirm öffnen.
+
+Wichtig: Die installierte App hat einen **eigenen Speicher**, getrennt von Safari. Daten, die du
+vorher im Safari-Tab eingegeben hast, sind in der installierten App nicht da (bei Bedarf per
+Backup exportieren und in der App importieren).
