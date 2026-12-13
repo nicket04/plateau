@@ -7,6 +7,7 @@ import {
 } from '../../workoutStore'
 import { Screen } from '../../components/Screen'
 import { DurationField, NumberField } from '../../components/NumberField'
+import { Chevron } from '../../components/ExerciseBrowser'
 
 interface Props {
   workoutExerciseId: string
@@ -93,8 +94,12 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
         <TodayNote workoutExerciseId={we.id} initial={we.note ?? ''} />
 
         {next ? (
-          <button className="btn-secondary" onClick={() => onOpen(next.id)}>
-            Nächste Übung: {next.name} →
+          <button className="next-btn" onClick={() => onOpen(next.id)}>
+            <span className="list-item-main">
+              <small>Nächste Übung</small>
+              <span className="next-name">{next.name}</span>
+            </span>
+            <Chevron />
           </button>
         ) : (
           <button className="btn-secondary" onClick={onBack}>

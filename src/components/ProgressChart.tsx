@@ -4,8 +4,8 @@ import { formatAxisValue, yAxisTicks, type ChartPoint } from '../chart'
 
 // Farben aus dem Design (Recharts braucht echte Werte statt CSS-Variablen).
 const ACCENT = '#8D0000'
-const MUTED = '#656464'
-const SURFACE = '#2B2A2A'
+const SECONDARY = '#9A9999'
+const HAIRLINE = 'rgba(212, 212, 212, 0.08)'
 const TEXT = '#D4D4D4'
 const DAY = 24 * 60 * 60 * 1000
 
@@ -43,7 +43,7 @@ export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
     <div className="chart">
       <ResponsiveContainer width="100%" height={220}>
         <LineChart data={points} margin={{ top: 12, right: 16, bottom: 4, left: 0 }}>
-          <CartesianGrid stroke={SURFACE} vertical={false} />
+          <CartesianGrid stroke={HAIRLINE} vertical={false} />
           <XAxis
             dataKey="x"
             type="number"
@@ -51,8 +51,8 @@ export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
             domain={domain}
             ticks={ticks}
             tickFormatter={formatTick}
-            stroke={MUTED}
-            tick={{ fill: MUTED, fontSize: 12 }}
+            stroke={HAIRLINE}
+            tick={{ fill: SECONDARY, fontSize: 12 }}
             tickLine={false}
             padding={{ left: 12, right: 12 }}
           />
@@ -62,8 +62,7 @@ export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
             domain={[yTicks[0], yTicks[yTicks.length - 1]]}
             ticks={yTicks}
             tickFormatter={(v: number) => formatAxisValue(metric, v)}
-            stroke={MUTED}
-            tick={{ fill: MUTED, fontSize: 12 }}
+            tick={{ fill: SECONDARY, fontSize: 12 }}
             tickLine={false}
             axisLine={false}
           />
@@ -77,6 +76,7 @@ export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
               const { cx, cy, index, payload } = props
               if (cx == null || cy == null || !payload) return <g key={index} />
               const selected = payload.session.workout.id === selectedId
+              const latest = index === points.length - 1
               return (
                 <g key={index} onClick={() => onSelect(payload)} style={{ cursor: 'pointer' }}>
                   {/* große, unsichtbare Tap-Fläche */}
@@ -84,7 +84,7 @@ export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={selected ? 7 : 4.5}
+                    r={selected ? 7 : latest ? 5.5 : 3.5}
                     fill={selected ? TEXT : ACCENT}
                     stroke={selected ? ACCENT : 'none'}
                     strokeWidth={selected ? 3 : 0}
