@@ -1,4 +1,5 @@
-// iOS-Fehler bei installierten Web-Apps (Statusleiste „black-translucent“):
+// iOS-Fehler bei installierten Web-Apps (nur mit Statusleiste „black-translucent“,
+// seit Version 1.2 nutzt Plateau den Standard-Stil – dann greift diese Korrektur nicht):
 // Beim Kaltstart meldet iOS eine um die Statusleiste zu kleine Fensterhöhe.
 // Alles, was „unten“ festgemacht ist (die Tab-Leiste), sitzt dann zu hoch,
 // bis iOS die Höhe irgendwann neu berechnet – oder auch nicht.
