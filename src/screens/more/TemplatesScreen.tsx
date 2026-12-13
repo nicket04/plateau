@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { navigate } from '../../nav'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db'
 import { compareByName } from '../../exercise'
@@ -11,7 +12,12 @@ export function TemplatesScreen({ onBack }: { onBack: () => void }) {
   const templates = useLiveQuery(() => db.templates.toArray().then((ts) => ts.sort(compareByName)), [])
   const exercises = useLiveQuery(() => db.exercises.toArray(), [])
   // null = Liste; 'new' = neue Vorlage; sonst ID
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditingState] = useState<string | null>(null)
+  const setEditing = (next: string | null) =>
+    navigate(next === null ? 'back' : 'forward', () => {
+      setEditingState(next)
+      window.scrollTo(0, 0)
+    })
 
   if (editing !== null) {
     const existing = editing === 'new' ? undefined : templates?.find((t) => t.id === editing)

@@ -46,7 +46,7 @@ export function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="row">
       <span>{label}</span>
-      <span className="muted">{value}</span>
+      <span className="muted status-value">{value}</span>
     </div>
   )
 }

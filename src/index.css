@@ -29,7 +29,6 @@
   background: var(--c-bg);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
-  font-variant-numeric: tabular-nums; /* Ziffern gleich breit, Zahlen stehen sauber untereinander */
 }
 
 html[data-theme='dark'] {
@@ -353,6 +352,11 @@ button.compare-row:active { background: var(--c-pressed); }
 .compare-today.none { color: var(--c-muted); font-weight: 400; }
 .compare-row.open .compare-last { color: var(--c-muted); }
 
+/* Gleich breite Ziffern nur bei Zahlen, nicht global: Inter macht damit auch den Bindestrich breit */
+.input.num, .compare-grid, .delta, .ring, .count-badge, .detail-sets, .status-value, .recharts-wrapper, .nowrap {
+  font-variant-numeric: tabular-nums;
+}
+
 .delta { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .delta.up { color: var(--c-positive); }
 .delta.down, .delta.same { color: var(--c-muted); }
@@ -481,3 +485,30 @@ button:disabled { opacity: .4; }
 .next-btn:active { background: var(--c-pressed); }
 .next-btn small { display: block; font-size: 13px; color: var(--c-secondary); }
 .next-btn .next-name { display: block; }
+
+/* ---- Seitenwechsel wie in iOS (siehe nav.ts) ---- */
+/* Die Tab-Leiste bleibt stehen, nur der Inhalt gleitet. */
+.tab-bar { view-transition-name: tabbar; }
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: .4s;
+  animation-timing-function: cubic-bezier(.2, .85, .25, 1);
+}
+/* vorwärts: neue Seite kommt von rechts, die alte weicht etwas nach links und dunkelt ab */
+html[data-nav='forward']::view-transition-new(root) {
+  animation-name: nav-in-from-right;
+  box-shadow: -4px 0 24px rgba(0, 0, 0, .12);
+}
+html[data-nav='forward']::view-transition-old(root) { animation-name: nav-out-to-left; }
+/* zurück: aktuelle Seite gleitet nach rechts weg und gibt die vorige frei */
+html[data-nav='back']::view-transition-old(root) {
+  animation-name: nav-out-to-right;
+  z-index: 1;
+  box-shadow: -4px 0 24px rgba(0, 0, 0, .12);
+}
+html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-left; }
+
+@keyframes nav-in-from-right { from { transform: translateX(100%); } }
+@keyframes nav-out-to-left { to { transform: translateX(-30%); filter: brightness(.92); } }
+@keyframes nav-out-to-right { to { transform: translateX(100%); } }
+@keyframes nav-in-from-left { from { transform: translateX(-30%); filter: brightness(.92); } }

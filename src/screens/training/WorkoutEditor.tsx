@@ -4,6 +4,7 @@ import { WorkoutOverview } from './WorkoutOverview'
 import { ExerciseEntry } from './ExerciseEntry'
 import { ExercisePicker } from './ExercisePicker'
 import { ExerciseEditor } from '../ExerciseEditor'
+import { directionFor, navigate, type NavDirection } from '../../nav'
 
 type Sub =
   | { name: 'overview' }
@@ -30,9 +31,12 @@ interface Props {
 export function WorkoutEditor({ workoutId, initialEntry, onDone, onBack, backLabel, onViewChange }: Props) {
   const [sub, setSub] = useState<Sub>(initialEntry ? { name: 'entry', weId: initialEntry } : { name: 'overview' })
 
-  function go(next: Sub) {
-    setSub(next)
-    window.scrollTo(0, 0)
+  const depth = (s: Sub) => ({ overview: 0, entry: 1, picker: 1, newExercise: 2 })[s.name]
+  function go(next: Sub, direction: NavDirection = directionFor(depth(sub), depth(next))) {
+    navigate(direction, () => {
+      setSub(next)
+      window.scrollTo(0, 0)
+    })
     if (next.name === 'overview') onViewChange?.(undefined)
     if (next.name === 'entry') onViewChange?.(next.weId)
   }
@@ -73,7 +77,7 @@ export function WorkoutEditor({ workoutId, initialEntry, onDone, onBack, backLab
           defaultCategory="Brust"
           onClose={async (saved) => {
             if (!saved) return go({ name: 'picker' })
-            go({ name: 'entry', weId: await addExerciseToWorkout(workoutId, saved.id) })
+            go({ name: 'entry', weId: await addExerciseToWorkout(workoutId, saved.id) }, 'forward')
           }}
         />
       )

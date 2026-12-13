@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { navigate } from '../../nav'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db'
 import { Screen } from '../../components/Screen'
@@ -14,7 +15,12 @@ export type MoreView = 'menu' | 'templates' | 'backup'
 
 /** Mehr-Tab: Vorlagen, Backup, Infos. */
 export function MoreScreen({ initialView = 'menu' }: { initialView?: MoreView }) {
-  const [view, setView] = useState<MoreView>(initialView)
+  const [view, setViewState] = useState<MoreView>(initialView)
+  const setView = (next: MoreView) =>
+    navigate(next === 'menu' ? 'back' : 'forward', () => {
+      setViewState(next)
+      window.scrollTo(0, 0)
+    })
   const themePref = useThemePref()
   const templateCount = useLiveQuery(() => db.templates.count(), [])
   const backupInfo = useLiveQuery(async () => {

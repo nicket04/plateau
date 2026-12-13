@@ -4,6 +4,7 @@ import { db } from '../../db'
 import { compareWorkoutsNewestFirst, countWorkSets, formatDateWeekday, formatMonth, groupByMonth } from '../../logic'
 import { deleteWorkoutIfEmpty } from '../../workoutStore'
 import { Screen } from '../../components/Screen'
+import { directionFor, navigate } from '../../nav'
 import { Chevron } from '../../components/ExerciseBrowser'
 import { WorkoutDetail } from './WorkoutDetail'
 import { WorkoutEditor } from '../training/WorkoutEditor'
@@ -19,10 +20,13 @@ export function HistoryScreen() {
 
   // Scroll-Position der Liste merken.
   const scrollY = useRef(0)
+  const depth = (v: View) => ({ list: 0, detail: 1, edit: 2 })[v.name]
   function go(next: View) {
     if (view.name === 'list') scrollY.current = window.scrollY
-    setView(next)
-    if (next.name !== 'list') window.scrollTo(0, 0)
+    navigate(directionFor(depth(view), depth(next)), () => {
+      setView(next)
+      if (next.name !== 'list') window.scrollTo(0, 0)
+    })
   }
   useLayoutEffect(() => {
     if (view.name === 'list') window.scrollTo(0, scrollY.current)

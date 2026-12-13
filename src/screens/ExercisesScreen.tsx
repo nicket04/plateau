@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import { Screen } from '../components/Screen'
+import { directionFor, navigate } from '../nav'
 import { ExerciseBrowser, type CategoryFilter } from '../components/ExerciseBrowser'
 import { ExerciseEditor } from './ExerciseEditor'
 import { ExerciseDetail } from './ExerciseDetail'
@@ -22,10 +23,13 @@ export function ExercisesScreen() {
 
   // Scroll-Position der Liste merken, wenn man sie verlässt.
   const scrollY = useRef(0)
+  const depth = (v: View) => ({ list: 0, detail: 1, edit: 2, new: 2 })[v.name]
   function go(next: View) {
     if (view.name === 'list') scrollY.current = window.scrollY
-    setView(next)
-    if (next.name !== 'list') window.scrollTo(0, 0)
+    navigate(directionFor(depth(view), depth(next)), () => {
+      setView(next)
+      if (next.name !== 'list') window.scrollTo(0, 0)
+    })
   }
   useLayoutEffect(() => {
     if (view.name === 'list') window.scrollTo(0, scrollY.current)
@@ -65,7 +69,7 @@ export function ExercisesScreen() {
   return (
     <Screen
       title={showArchived ? 'Archiv' : 'Übungen'}
-      onBack={showArchived ? () => setShowArchived(false) : undefined}
+      onBack={showArchived ? () => navigate('back', () => setShowArchived(false)) : undefined}
       backLabel="Übungen"
       action={
         !showArchived && (
@@ -84,7 +88,7 @@ export function ExercisesScreen() {
       />
 
       {!showArchived && archivedCount > 0 && (
-        <button className="btn-secondary" onClick={() => setShowArchived(true)}>
+        <button className="btn-secondary" onClick={() => navigate('forward', () => { setShowArchived(true); window.scrollTo(0, 0) })}>
           Archivierte Übungen ({archivedCount})
         </button>
       )}

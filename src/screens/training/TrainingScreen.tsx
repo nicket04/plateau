@@ -7,6 +7,7 @@ import { startWorkoutFromTemplate } from '../../templateStore'
 import { compareByName } from '../../exercise'
 import { formatBackupAge, getLastBackupAt, needsBackupReminder } from '../../backup'
 import { Screen } from '../../components/Screen'
+import { directionFor, navigate } from '../../nav'
 import { Chevron } from '../../components/ExerciseBrowser'
 import { WorkoutEditor } from './WorkoutEditor'
 
@@ -30,9 +31,12 @@ export function TrainingScreen({ onOpenBackup }: { onOpenBackup: () => void }) {
     })
   }, [])
 
+  const depth = (v: View) => (v.name === 'workout' ? 1 : 0)
   function go(v: View) {
-    setViewState(v)
-    window.scrollTo(0, 0)
+    navigate(directionFor(depth(view), depth(v)), () => {
+      setViewState(v)
+      window.scrollTo(0, 0)
+    })
     if (v.name === 'workout') void setActiveView({ workoutId: v.workoutId })
   }
 
