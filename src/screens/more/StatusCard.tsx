@@ -32,7 +32,12 @@ export function StatusCard() {
         label="Offline-Modus"
         value={!swSupported ? 'nur über HTTPS' : swActive ? 'aktiv' : 'inaktiv (nur im Build)'}
       />
-      <Row label="Version" value={__APP_VERSION__} />
+      <Row
+        label="Version"
+        value={`${__APP_VERSION__} · ${new Date(__BUILD_TIME__).toLocaleString('de-DE', {
+          day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+        })}`}
+      />
     </section>
   )
 }

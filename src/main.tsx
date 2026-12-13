@@ -6,8 +6,19 @@ import { requestPersistentStorage } from './storage'
 import { ensureSeeded } from './seed'
 import './index.css'
 
-// Service Worker registrieren (nur im Build aktiv; lädt Updates automatisch).
-registerSW({ immediate: true })
+// Service Worker registrieren (nur im Build aktiv). Findet er eine neue Version,
+// installiert er sie und lädt die App einmal neu (Daten liegen in IndexedDB und bleiben).
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, registration) {
+    if (!registration) return
+    // iOS hält die App oft tagelang im Hintergrund, ohne sie neu zu starten.
+    // Deshalb auch beim Zurückholen in den Vordergrund nach einer neuen Version fragen.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) void registration.update()
+    })
+  },
+})
 void requestPersistentStorage()
 void ensureSeeded()
 

@@ -120,6 +120,61 @@ gh repo create plateau --public --source=. --remote=origin --push
 gh api -X POST repos/nicket04/plateau/pages -f build_type=workflow   # Pages über Actions
 ```
 
+## Updates einspielen
+
+### 1. Ändern und lokal ausprobieren
+
+```bash
+npm run dev          # App unter http://localhost:5173 (iPhone im WLAN: http://<Mac-IP>:5173)
+npm test             # alle Tests
+npm run build        # prüft TypeScript und baut wie auf GitHub
+```
+
+Optional die **Versionsnummer** in `package.json` erhöhen (z. B. `0.1.0` → `0.2.0`). Sie steht
+in der App unter Mehr → Status, zusammen mit dem Build-Datum.
+
+### 2. Speichern und veröffentlichen
+
+```bash
+git status                       # welche Dateien haben sich geändert?
+git add -A                       # alle Änderungen vormerken
+git commit -m "Kurze Beschreibung"
+git push                         # hochladen → GitHub baut und veröffentlicht
+gh run watch                     # optional: zuschauen, bis „deploy“ grün ist
+```
+
+Schlägt ein Test fehl, wird **nichts** veröffentlicht. Die alte Version bleibt online.
+Den Fehler siehst du im Repo unter **Actions** oder mit `gh run view --log-failed`.
+
+### 3. Wie das iPhone das Update bekommt
+
+Du musst nichts neu installieren. Der Service Worker fragt beim Öffnen der App und beim Zurückholen
+aus dem Hintergrund (mit Internet) nach einer neuen Version. Findet er eine, lädt er sie herunter,
+und die App startet einmal kurz neu. Ein offenes Training geht dabei nicht verloren: Alle Daten
+liegen in IndexedDB, und die App öffnet wieder dieselbe Ansicht.
+
+- Nach dem Push 1–2 Minuten warten (Deployment + Zwischenspeicher von GitHub Pages bis zu 10 Min.).
+- Kommt das Update nicht an: App ganz schließen (vom unteren Rand hochwischen und Plateau
+  wegwischen), dann neu öffnen, oder unter **Mehr → Neu laden** tippen.
+- Kontrolle: **Mehr → Status → Version** zeigt Nummer und Build-Datum.
+- Die App **nicht** löschen und neu installieren: Das löscht alle Daten auf dem iPhone.
+
+### Wenn sich das Datenformat ändert
+
+Neue Felder, die optional sind, brauchen nichts weiter. Bei echten Änderungen der Datenbank
+(neue Tabelle, neuer Index, Felder umbenennen):
+
+1. In `src/db.ts` eine neue Version **hinzufügen**, die alte stehen lassen:
+   ```ts
+   db.version(2).stores({ /* geänderte Tabellen */ }).upgrade(async (tx) => {
+     // bestehende Einträge umwandeln
+   })
+   ```
+   Dexie wandelt die Daten auf dem iPhone beim ersten Start der neuen Version einmalig um.
+2. In `src/backup.ts` `SCHEMA_VERSION` erhöhen und in `parseBackup` ältere Backups umwandeln,
+   damit alte Backup-Dateien importierbar bleiben.
+3. Vorher am iPhone ein **Backup** machen.
+
 ## Auf dem iPhone installieren
 
 1. In **Safari** https://nicket04.github.io/plateau/ öffnen (andere Browser können unter iOS keine Web-App installieren).
