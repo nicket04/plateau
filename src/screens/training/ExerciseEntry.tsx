@@ -1,13 +1,15 @@
-import { Fragment, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Exercise, type WorkoutSet } from '../../db'
 import { formatDateShort, formatSet } from '../../logic'
+import { buildCompareRows, compareSet, stepFor, type CompareRow, type Delta, type SetField } from '../../entry'
 import {
-  addSet, deleteSet, getLastSession, getSets, removeWorkoutExercise, setWorkoutExerciseNote, updateSet,
+  addSet, deleteSet, getLastSession, getSets, removeWorkoutExercise, setWorkoutExerciseNote, stepSetValue, updateSet,
 } from '../../workoutStore'
 import { Screen } from '../../components/Screen'
 import { DurationField, NumberField } from '../../components/NumberField'
 import { Chevron } from '../../components/ExerciseBrowser'
+import { Toggle } from '../../components/Toggle'
 
 interface Props {
   workoutExerciseId: string
@@ -16,8 +18,13 @@ interface Props {
   onOpen: (workoutExerciseId: string) => void
 }
 
-/** Eingabe für eine Übung im Training: Notiz, "Letztes Mal", heutige Sätze. */
+/**
+ * Eingabe für eine Übung im Training:
+ * Vergleichstabelle „Satz | Letztes Mal | Heute“, darunter der gewählte Satz groß
+ * mit Plus/Minus-Tasten.
+ */
 export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const data = useLiveQuery(async () => {
     const we = await db.workoutExercises.get(workoutExerciseId)
     if (!we) return null
@@ -45,7 +52,15 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
   }
 
   const { we, exercise, sets, last, next } = data
-  let workNo = 0
+  const rows = buildCompareRows(sets, last?.sets ?? [])
+  const todayRows = rows.filter((r) => r.today)
+  // Gewählter Satz: der angetippte, sonst der zuletzt angelegte.
+  const active = todayRows.find((r) => r.today!.id === selectedId) ?? todayRows[todayRows.length - 1]
+
+  async function add() {
+    const id = await addSet(we.id)
+    if (id) setSelectedId(id)
+  }
 
   async function remove() {
     if (sets.length > 0 && !confirm(`„${exercise.name}“ mit ${sets.length} Sätzen aus diesem Training entfernen?`)) return
@@ -58,38 +73,23 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
       <div className="stack">
         <ExerciseNote exercise={exercise} />
 
-        <section className="card last-time">
-          <h2>Letztes Mal{last && ` · ${formatDateShort(last.workout.date)}`}</h2>
-          {last ? (
-            <p className="last-sets">
-              {last.sets.map((s, i) => (
-                <Fragment key={s.id}>
-                  <span className={s.isWarmup ? 'warmup' : ''}>
-                    {s.isWarmup && <b className="w-tag">W</b>}
-                    {formatSet(exercise, s)}
-                    {i < last.sets.length - 1 && ','}
-                  </span>
-                  {i < last.sets.length - 1 && ' '}
-                </Fragment>
-              ))}
-            </p>
-          ) : (
-            <p className="muted">Noch keine frühere Einheit.</p>
-          )}
-        </section>
+        {rows.length > 0 ? (
+          <CompareTable
+            exercise={exercise}
+            rows={rows}
+            activeId={active?.today?.id}
+            lastDate={last ? formatDateShort(last.workout.date) : undefined}
+            onSelect={setSelectedId}
+          />
+        ) : (
+          <p className="muted entry-empty">Noch keine frühere Einheit. Leg los mit dem ersten Satz.</p>
+        )}
 
-        <section className="sets">
-          {sets.map((s) => {
-            const label = s.isWarmup ? 'W' : String(++workNo)
-            return <SetRow key={s.id} exercise={exercise} set={s} label={label} />
-          })}
-          <button className="btn-primary btn-large" onClick={() => addSet(we.id)}>
-            + Satz
-          </button>
-          {sets.length > 0 && (
-            <p className="hint muted">Tippe auf die Nummer, um einen Satz als Aufwärmsatz zu markieren.</p>
-          )}
-        </section>
+        {active?.today && <SetEditor key={active.today.id} exercise={exercise} row={active} set={active.today} />}
+
+        <button className="btn-primary btn-large" onClick={add}>
+          + Satz
+        </button>
 
         <TodayNote workoutExerciseId={we.id} initial={we.note ?? ''} />
 
@@ -114,34 +114,131 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
   )
 }
 
-function SetRow({ exercise: ex, set: s, label }: { exercise: Exercise; set: WorkoutSet; label: string }) {
-  const save = (patch: Parameters<typeof updateSet>[1]) => updateSet(s.id, patch)
+/** Veränderung gegenüber dem letzten Mal als kleiner Text („+1 Wdh.“). */
+function DeltaText({ delta }: { delta: Delta | null }) {
+  if (!delta) return null
+  return <span className={`delta ${delta.tone}`}>{delta.text}</span>
+}
+
+/** Nur Arbeitssätze werden verglichen – bei Aufwärmsätzen wäre das nur Rauschen. */
+function rowDelta(ex: Exercise, row: CompareRow): Delta | null {
+  return row.today && row.last && !row.isWarmup ? compareSet(ex, row.today, row.last) : null
+}
+
+/** Vergleichstabelle: jede Zeile ein Satz, links das letzte Mal, rechts heute. */
+function CompareTable({ exercise, rows, activeId, lastDate, onSelect }: {
+  exercise: Exercise
+  rows: CompareRow[]
+  activeId?: string
+  lastDate?: string
+  onSelect: (id: string) => void
+}) {
   return (
-    <div className={s.isWarmup ? 'set-row warmup' : 'set-row'}>
-      <button
-        className="set-no"
-        onClick={() => save({ isWarmup: !s.isWarmup })}
-        aria-label={s.isWarmup ? 'Aufwärmsatz – antippen für Arbeitssatz' : `Satz ${label} – antippen für Aufwärmsatz`}
-      >
-        {label}
-      </button>
-      <div className="set-fields">
-        {ex.load === 'weight' && (
-          <NumberField
-            decimal
-            label={ex.perDumbbell ? 'kg/Hantel' : 'kg'}
-            value={s.weightKg}
-            onCommit={(v) => save({ weightKg: v })}
-          />
-        )}
-        {ex.load === 'level' && <NumberField label="Stufe" value={s.level} onCommit={(v) => save({ level: v })} />}
-        {ex.tracksReps && <NumberField label="Wdh." value={s.reps} onCommit={(v) => save({ reps: v })} />}
-        {ex.tracksTime && (
-          <DurationField label="Zeit" value={s.durationSec} onCommit={(v) => save({ durationSec: v })} />
-        )}
+    <section className="card compare" aria-label="Sätze im Vergleich zum letzten Mal">
+      <div className="compare-grid compare-head">
+        <span>Satz</span>
+        <span>
+          Letztes Mal
+          {lastDate && <small>{lastDate}</small>}
+        </span>
+        <span>Heute</span>
       </div>
-      <button className="set-delete" onClick={() => deleteSet(s.id)} aria-label="Satz löschen">
-        <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+      {rows.map((row) => {
+        const ring = <span className={ringClass(row, row.today?.id === activeId)}>{row.label}</span>
+        const lastText = row.last ? formatSet(exercise, row.last) : '–'
+        if (!row.today) {
+          return (
+            <div key={row.key} className="compare-grid compare-row open">
+              {ring}
+              <span className={row.isWarmup ? 'compare-last warmup' : 'compare-last'}>{lastText}</span>
+              <span className="compare-today none">–</span>
+            </div>
+          )
+        }
+        const selected = row.today.id === activeId
+        return (
+          <button
+            key={row.key}
+            className={selected ? 'compare-grid compare-row selected' : 'compare-grid compare-row'}
+            onClick={() => onSelect(row.today!.id)}
+            aria-pressed={selected}
+          >
+            {ring}
+            <span className={row.isWarmup ? 'compare-last warmup' : 'compare-last'}>{lastText}</span>
+            <span className={row.isWarmup ? 'compare-today warmup' : 'compare-today'}>
+              {formatSet(exercise, row.today)}
+              <DeltaText delta={rowDelta(exercise, row)} />
+            </span>
+          </button>
+        )
+      })}
+    </section>
+  )
+}
+
+function ringClass(row: CompareRow, selected: boolean): string {
+  if (selected) return 'ring active'
+  if (!row.today) return 'ring open'
+  return row.isWarmup ? 'ring warmup' : 'ring'
+}
+
+/** Der gewählte Satz groß: Plus/Minus pro Wert, Aufwärmsatz-Schalter, Löschen. */
+function SetEditor({ exercise: ex, row, set: s }: { exercise: Exercise; row: CompareRow; set: WorkoutSet }) {
+  const save = (patch: Parameters<typeof updateSet>[1]) => updateSet(s.id, patch)
+  const step = (field: SetField) => (dir: 1 | -1) => stepSetValue(s.id, field, stepFor(ex, field, s[field]), dir)
+
+  return (
+    <section className="card set-editor" aria-label={row.isWarmup ? 'Aufwärmsatz bearbeiten' : `Satz ${row.label} bearbeiten`}>
+      <div className="editor-head">
+        <span className="ring active">{row.label}</span>
+        <span className="editor-title">
+          <span>{row.isWarmup ? 'Aufwärmsatz' : `Satz ${row.label}`}</span>
+          <small>{row.last ? `letztes Mal ${formatSet(ex, row.last)}` : 'kein Satz zum Vergleichen'}</small>
+        </span>
+        <DeltaText delta={rowDelta(ex, row)} />
+        <button className="icon-btn" onClick={() => deleteSet(s.id)} aria-label="Satz löschen">
+          <svg viewBox="0 0 24 24" aria-hidden>
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+          </svg>
+        </button>
+      </div>
+
+      {ex.load === 'weight' && (
+        <Stepper name="Gewicht" onStep={step('weightKg')}>
+          <NumberField decimal label={ex.perDumbbell ? 'kg/Hantel' : 'kg'} value={s.weightKg} onCommit={(v) => save({ weightKg: v })} />
+        </Stepper>
+      )}
+      {ex.load === 'level' && (
+        <Stepper name="Stufe" onStep={step('level')}>
+          <NumberField label="Stufe" value={s.level} onCommit={(v) => save({ level: v })} />
+        </Stepper>
+      )}
+      {ex.tracksReps && (
+        <Stepper name="Wiederholungen" onStep={step('reps')}>
+          <NumberField label="Wdh." value={s.reps} onCommit={(v) => save({ reps: v })} />
+        </Stepper>
+      )}
+      {ex.tracksTime && (
+        <Stepper name="Zeit" onStep={step('durationSec')}>
+          <DurationField label="Zeit" value={s.durationSec} onCommit={(v) => save({ durationSec: v })} />
+        </Stepper>
+      )}
+
+      <Toggle label="Aufwärmsatz" checked={s.isWarmup} onChange={(v) => save({ isWarmup: v })} />
+    </section>
+  )
+}
+
+/** Eingabefeld mit Minus links und Plus rechts. */
+function Stepper({ name, onStep, children }: { name: string; onStep: (dir: 1 | -1) => void; children: ReactNode }) {
+  return (
+    <div className="stepper">
+      <button type="button" className="step-btn" onClick={() => onStep(-1)} aria-label={`${name} verringern`}>
+        −
+      </button>
+      {children}
+      <button type="button" className="step-btn" onClick={() => onStep(1)} aria-label={`${name} erhöhen`}>
+        +
       </button>
     </div>
   )

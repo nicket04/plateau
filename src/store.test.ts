@@ -87,3 +87,14 @@ describe('Training', () => {
     expect(await db.workouts.get(w)).toBeDefined()
   })
 })
+
+describe('Plus/Minus in der Datenbank', () => {
+  it('schnelles Mehrfach-Tippen verliert keinen Schritt', async () => {
+    const { stepSetValue } = await import('./workoutStore')
+    await db.sets.add({ id: 'step-1', workoutExerciseId: 'we-x', order: 0, isWarmup: false, createdAt: 1, weightKg: 60 })
+    await Promise.all([1, 2, 3].map(() => stepSetValue('step-1', 'weightKg', 2.5, 1)))
+    expect((await db.sets.get('step-1'))?.weightKg).toBe(67.5)
+    await stepSetValue('step-1', 'reps', 1, 1)
+    expect((await db.sets.get('step-1'))?.reps).toBe(1)
+  })
+})

@@ -2,6 +2,7 @@
 import { db, newId, type Workout, type WorkoutSet } from './db'
 import { pickLastSession, prefillSet, todayISO, type Session, type SetValues } from './logic'
 import type { ExerciseSession } from './chart'
+import { applyStep, type SetField } from './entry'
 
 // ---------- Aktive Ansicht (damit die App nach einem Neustart dort weitermacht) ----------
 
@@ -111,7 +112,8 @@ export async function getLastSession(exerciseId: string, current: Workout): Prom
 }
 
 /** Neuer Satz, vorbefüllt mit passenden Werten. */
-export async function addSet(workoutExerciseId: string): Promise<void> {
+/** Neuen, vorbefüllten Satz anlegen. Gibt die id des neuen Satzes zurück. */
+export async function addSet(workoutExerciseId: string): Promise<string | undefined> {
   const we = await db.workoutExercises.get(workoutExerciseId)
   if (!we) return
   const [exercise, workout, current] = await Promise.all([
@@ -122,19 +124,31 @@ export async function addSet(workoutExerciseId: string): Promise<void> {
   if (!exercise || !workout) return
   const last = current.some((s) => !s.isWarmup) ? null : await getLastSession(exercise.id, workout)
   const values = prefillSet(exercise, current, last?.sets ?? [])
+  const id = newId()
   await db.sets.add({
-    id: newId(),
+    id,
     workoutExerciseId,
     order: Math.max(-1, ...current.map((s) => s.order)) + 1,
     isWarmup: false,
     createdAt: Date.now(),
     ...values,
   })
+  return id
 }
 
 export async function updateSet(id: string, patch: Partial<SetValues & { isWarmup: boolean }>): Promise<void> {
   // Dexie: undefined-Werte entfernen das Feld (leeres Eingabefeld).
   await db.sets.update(id, patch)
+}
+
+/**
+ * Einen Wert per Plus/Minus verändern. Rechnet direkt in der Datenbank mit dem
+ * gespeicherten Wert, damit schnelles Mehrfach-Tippen keinen Schritt verliert.
+ */
+export async function stepSetValue(id: string, field: SetField, step: number, dir: 1 | -1): Promise<void> {
+  await db.sets.where('id').equals(id).modify((s) => {
+    s[field] = applyStep(s[field], step, dir)
+  })
 }
 
 export async function deleteSet(id: string): Promise<void> {
