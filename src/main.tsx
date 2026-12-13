@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import { requestPersistentStorage } from './storage'
 import { ensureSeeded } from './seed'
+import { fixIosViewport } from './viewportFix'
 import './index.css'
 
 // Service Worker registrieren (nur im Build aktiv). Findet er eine neue Version,
@@ -21,6 +22,7 @@ registerSW({
 })
 void requestPersistentStorage()
 void ensureSeeded()
+fixIosViewport()
 
 // Ist die Bildschirmtastatur offen (ein Eingabefeld hat den Fokus), wird die Tab-Leiste
 // ausgeblendet – sonst schiebt iOS sie teils über die Tastatur und verdeckt Felder.
