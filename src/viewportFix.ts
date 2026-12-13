@@ -1,27 +1,30 @@
 // iOS-Fehler bei installierten Web-Apps (Statusleiste „black-translucent“):
-// Beim Kaltstart rechnet iOS die Bildschirmhöhe um die Statusleiste zu klein.
-// Fest unten platzierte Elemente (die Tab-Leiste) sitzen dann zu hoch, bis die
-// Seite einmal länger als der Bildschirm wird. Das erzwingen wir hier kurz beim Start.
+// Beim Kaltstart meldet iOS eine um die Statusleiste zu kleine Fensterhöhe.
+// Alles, was „unten“ festgemacht ist (die Tab-Leiste), sitzt dann zu hoch,
+// bis iOS die Höhe irgendwann neu berechnet – oder auch nicht.
+//
+// Lösung: In der installierten App verlassen wir uns nicht auf diese Höhe,
+// sondern nehmen die echte Bildschirmhöhe (screen.height) und setzen die
+// Tab-Leiste von oben gemessen an die richtige Stelle (CSS: html.standalone).
 
 const isStandalone = () =>
   (navigator as Navigator & { standalone?: boolean }).standalone === true ||
   matchMedia('(display-mode: standalone)').matches
 
-function nudgeViewport() {
-  if (window.scrollY > 0) return // Nutzer scrollt bereits – nichts anfassen
-  const spacer = document.createElement('div')
-  spacer.style.cssText = 'height:200vh;width:1px;pointer-events:none;visibility:hidden'
-  document.body.appendChild(spacer)
-  window.scrollTo(0, 1)
-  requestAnimationFrame(() => {
-    window.scrollTo(0, 0)
-    spacer.remove()
-  })
+function applyScreenHeight() {
+  const root = document.documentElement
+  const long = Math.max(screen.width, screen.height)
+  const short = Math.min(screen.width, screen.height)
+  // iOS tauscht screen.width/height beim Drehen nicht – Ausrichtung selbst bestimmen
+  const portrait = window.innerHeight >= window.innerWidth
+  root.style.setProperty('--app-h', `${portrait ? long : short}px`)
 }
 
 export function fixIosViewport() {
   if (!isStandalone()) return
-  // nach dem ersten Zeichnen und nach dem Zurückholen aus dem Hintergrund
-  requestAnimationFrame(() => setTimeout(nudgeViewport, 50))
-  window.addEventListener('pageshow', () => setTimeout(nudgeViewport, 50))
+  document.documentElement.classList.add('standalone')
+  applyScreenHeight()
+  window.addEventListener('resize', applyScreenHeight)
+  window.addEventListener('orientationchange', applyScreenHeight)
+  window.addEventListener('pageshow', applyScreenHeight)
 }

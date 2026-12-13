@@ -85,6 +85,13 @@ body.keyboard-open .sticky-bottom { bottom: 12px; }
   background: var(--c-surface);
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* Installierte App auf dem iPhone: Leiste von oben an der echten Bildschirmhöhe
+   ausrichten (siehe viewportFix.ts) – unabhängig von der falsch gemeldeten Fensterhöhe. */
+html.standalone .app { min-height: var(--app-h); }
+html.standalone .tab-bar {
+  bottom: auto;
+  top: calc(var(--app-h) - var(--tabbar-h) - env(safe-area-inset-bottom));
+}
 .tab {
   flex: 1;
   height: var(--tabbar-h);
