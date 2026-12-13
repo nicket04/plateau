@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Exercise, type WorkoutSet } from '../../db'
-import { formatDateShort, formatSet } from '../../logic'
-import { buildCompareRows, compareSet, stepFor, type CompareRow, type Delta, type SetField } from '../../entry'
+import { formatDateShort, formatSet, isEarlier, pickLastSession } from '../../logic'
+import { buildCompareRows, compareSet, newBestIds, stepFor, type CompareRow, type Delta, type SetField } from '../../entry'
 import {
-  addSet, deleteSet, getLastSession, getSets, removeWorkoutExercise, setWorkoutExerciseNote, stepSetValue, updateSet,
+  addSet, deleteSet, getExerciseSessions, getSets, removeWorkoutExercise, setWorkoutExerciseNote, stepSetValue, updateSet,
 } from '../../workoutStore'
 import { Screen } from '../../components/Screen'
 import { DurationField, NumberField } from '../../components/NumberField'
@@ -35,11 +35,14 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
       db.workoutExercises.where('workoutId').equals(we.workoutId).sortBy('order'),
     ])
     if (!exercise || !workout) return null
-    const last = await getLastSession(exercise.id, workout)
+    const sessions = await getExerciseSessions(exercise.id)
+    const last = pickLastSession(sessions, workout)
+    // Alle Sätze aus früheren Trainings – für den Bestwert-Hinweis
+    const earlier = sessions.filter((s) => s.workoutExerciseId !== we.id && isEarlier(s.workout, workout)).flatMap((s) => s.sets)
     const idx = siblings.findIndex((s) => s.id === we.id)
     const next = siblings[idx + 1]
     const nextExercise = next ? await db.exercises.get(next.exerciseId) : undefined
-    return { we, exercise, sets, last, next: next && { id: next.id, name: nextExercise?.name ?? 'Nächste Übung' } }
+    return { we, exercise, sets, last, earlier, next: next && { id: next.id, name: nextExercise?.name ?? 'Nächste Übung' } }
   }, [workoutExerciseId])
 
   if (data === undefined) return null
@@ -51,8 +54,9 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
     )
   }
 
-  const { we, exercise, sets, last, next } = data
+  const { we, exercise, sets, last, earlier, next } = data
   const rows = buildCompareRows(sets, last?.sets ?? [])
+  const bests = newBestIds(exercise, sets, earlier)
   const todayRows = rows.filter((r) => r.today)
   // Gewählter Satz: der angetippte, sonst der zuletzt angelegte.
   const active = todayRows.find((r) => r.today!.id === selectedId) ?? todayRows[todayRows.length - 1]
@@ -78,6 +82,7 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
             exercise={exercise}
             rows={rows}
             activeId={active?.today?.id}
+            bests={bests}
             lastDate={last ? formatDateShort(last.workout.date) : undefined}
             onSelect={setSelectedId}
           />
@@ -85,7 +90,9 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
           <p className="muted entry-empty">Noch keine frühere Einheit. Leg los mit dem ersten Satz.</p>
         )}
 
-        {active?.today && <SetEditor key={active.today.id} exercise={exercise} row={active} set={active.today} />}
+        {active?.today && (
+          <SetEditor key={active.today.id} exercise={exercise} row={active} set={active.today} isBest={bests.has(active.today.id)} />
+        )}
 
         <button className="btn-primary btn-large" onClick={add}>
           + Satz
@@ -121,15 +128,21 @@ function DeltaText({ delta }: { delta: Delta | null }) {
 }
 
 /** Nur Arbeitssätze werden verglichen – bei Aufwärmsätzen wäre das nur Rauschen. */
+/** Neuer Bestwert: besser als jeder Satz aus früheren Trainings. */
+function BestTag() {
+  return <span className="best-tag">Bestwert</span>
+}
+
 function rowDelta(ex: Exercise, row: CompareRow): Delta | null {
   return row.today && row.last && !row.isWarmup ? compareSet(ex, row.today, row.last) : null
 }
 
 /** Vergleichstabelle: jede Zeile ein Satz, links das letzte Mal, rechts heute. */
-function CompareTable({ exercise, rows, activeId, lastDate, onSelect }: {
+function CompareTable({ exercise, rows, activeId, bests, lastDate, onSelect }: {
   exercise: Exercise
   rows: CompareRow[]
   activeId?: string
+  bests: Set<string>
   lastDate?: string
   onSelect: (id: string) => void
 }) {
@@ -167,7 +180,7 @@ function CompareTable({ exercise, rows, activeId, lastDate, onSelect }: {
             <span className={row.isWarmup ? 'compare-last warmup' : 'compare-last'}>{lastText}</span>
             <span className={row.isWarmup ? 'compare-today warmup' : 'compare-today'}>
               {formatSet(exercise, row.today)}
-              <DeltaText delta={rowDelta(exercise, row)} />
+              {bests.has(row.today.id) ? <BestTag /> : <DeltaText delta={rowDelta(exercise, row)} />}
             </span>
           </button>
         )
@@ -183,7 +196,7 @@ function ringClass(row: CompareRow, selected: boolean): string {
 }
 
 /** Der gewählte Satz groß: Plus/Minus pro Wert, Aufwärmsatz-Schalter, Löschen. */
-function SetEditor({ exercise: ex, row, set: s }: { exercise: Exercise; row: CompareRow; set: WorkoutSet }) {
+function SetEditor({ exercise: ex, row, set: s, isBest }: { exercise: Exercise; row: CompareRow; set: WorkoutSet; isBest: boolean }) {
   const save = (patch: Parameters<typeof updateSet>[1]) => updateSet(s.id, patch)
   const step = (field: SetField) => (dir: 1 | -1) => stepSetValue(s.id, field, stepFor(ex, field, s[field]), dir)
 
@@ -192,7 +205,10 @@ function SetEditor({ exercise: ex, row, set: s }: { exercise: Exercise; row: Com
       <div className="editor-head">
         <span className="ring active">{row.label}</span>
         <span className="editor-title">
-          <span>{row.isWarmup ? 'Aufwärmsatz' : `Satz ${row.label}`}</span>
+          <span>
+            {row.isWarmup ? 'Aufwärmsatz' : `Satz ${row.label}`}
+            {isBest && <BestTag />}
+          </span>
           <small>{row.last ? `letztes Mal ${formatSet(ex, row.last)}` : 'kein Satz zum Vergleichen'}</small>
         </span>
         <DeltaText delta={rowDelta(ex, row)} />

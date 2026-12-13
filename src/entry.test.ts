@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WorkoutSet } from './db'
-import { applyStep, buildCompareRows, compareSet, stepFor } from './entry'
+import { applyStep, buildCompareRows, compareSet, newBestIds, stepFor } from './entry'
 
 const set = (id: string, order: number, values: Partial<WorkoutSet> = {}): WorkoutSet => ({
   id, workoutExerciseId: 'we', order, isWarmup: false, createdAt: order, ...values,
@@ -78,5 +78,38 @@ describe('Plus/Minus', () => {
     expect(applyStep(0.1, 0.2, 1)).toBe(0.3)
     expect(applyStep(1, 2.5, -1)).toBe(0)
     expect(applyStep(undefined, 1, 1)).toBe(1)
+  })
+})
+
+describe('Bestwert', () => {
+  const earlier = [
+    set('a', 0, { weightKg: 65, reps: 6 }),
+    set('b', 1, { weightKg: 62.5, reps: 12 }),
+    set('w', 2, { isWarmup: true, weightKg: 100, reps: 1 }), // Aufwärmsätze zählen nie
+  ]
+  const ids = (today: WorkoutSet[]) => [...newBestIds(barbell, today, earlier)]
+
+  it('mehr Gewicht als je zuvor, oder gleiches Gewicht mit mehr Wdh.', () => {
+    expect(ids([set('t1', 0, { weightKg: 67.5, reps: 3 })])).toEqual(['t1'])
+    expect(ids([set('t1', 0, { weightKg: 65, reps: 7 })])).toEqual(['t1'])
+  })
+  it('gleich gut oder weniger Gewicht mit mehr Wdh. ist kein Bestwert', () => {
+    expect(ids([set('t1', 0, { weightKg: 65, reps: 6 })])).toEqual([])
+    expect(ids([set('t1', 0, { weightKg: 62.5, reps: 15 })])).toEqual([])
+  })
+  it('heute zählt nur, wer auch die Sätze davor schlägt', () => {
+    const today = [set('t1', 0, { weightKg: 67.5, reps: 5 }), set('t2', 1, { weightKg: 67.5, reps: 5 }), set('t3', 2, { weightKg: 67.5, reps: 6 })]
+    expect(ids(today)).toEqual(['t1', 't3'])
+  })
+  it('kein Hinweis beim ersten Training, bei Aufwärmsätzen oder fehlenden Werten', () => {
+    expect([...newBestIds(barbell, [set('t1', 0, { weightKg: 80, reps: 5 })], [])]).toEqual([])
+    expect(ids([set('t1', 0, { isWarmup: true, weightKg: 80, reps: 5 })])).toEqual([])
+    expect(ids([set('t1', 0, { weightKg: 80 })])).toEqual([])
+  })
+  it('Cardio: höhere Stufe, sonst längere Zeit', () => {
+    const bike = { load: 'level' as const, tracksReps: false, tracksTime: true }
+    const prev = [set('p', 0, { level: 8, durationSec: 1800 })]
+    expect([...newBestIds(bike, [set('t1', 0, { level: 8, durationSec: 1860 })], prev)]).toEqual(['t1'])
+    expect([...newBestIds(bike, [set('t1', 0, { level: 7, durationSec: 3600 })], prev)]).toEqual([])
   })
 })

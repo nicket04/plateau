@@ -89,3 +89,57 @@ export function stepFor(ex: Pick<Exercise, 'perDumbbell'>, field: SetField, valu
 export function applyStep(value: number | undefined, step: number, dir: 1 | -1): number {
   return Math.max(0, Math.round(((value ?? 0) + dir * step) * 100) / 100)
 }
+
+// ---------- Bestwert ----------
+
+/** Werte einer Übung in der Reihenfolge, in der sie zählen: Gewicht bzw. Stufe, dann Wdh., dann Zeit. */
+function rankedFields(ex: Pick<Exercise, 'load' | 'tracksReps' | 'tracksTime'>): SetField[] {
+  const fields: SetField[] = []
+  if (ex.load === 'weight') fields.push('weightKg')
+  if (ex.load === 'level') fields.push('level')
+  if (ex.tracksReps) fields.push('reps')
+  if (ex.tracksTime) fields.push('durationSec')
+  return fields
+}
+
+/**
+ * Vergleicht zwei Sätze: > 0, wenn a besser ist. Zuerst zählt Gewicht bzw. Stufe,
+ * bei Gleichstand die Wiederholungen, dann die Zeit. null, wenn ein Wert fehlt.
+ */
+export function compareValues(ex: Pick<Exercise, 'load' | 'tracksReps' | 'tracksTime'>, a: SetValues, b: SetValues): number | null {
+  const fields = rankedFields(ex)
+  if (fields.length === 0 || fields.some((f) => a[f] == null || b[f] == null)) return null
+  for (const f of fields) {
+    const diff = Math.round(((a[f] as number) - (b[f] as number)) * 100) / 100
+    if (diff !== 0) return diff
+  }
+  return 0
+}
+
+/**
+ * Welche heutigen Arbeitssätze sind ein neuer Bestwert? Ein Satz zählt, wenn er besser ist
+ * als jeder Arbeitssatz aus früheren Trainings und als die heutigen Sätze davor.
+ * Beim allerersten Training einer Übung gibt es noch nichts zu schlagen – dann kein Hinweis.
+ */
+export function newBestIds(
+  ex: Pick<Exercise, 'load' | 'tracksReps' | 'tracksTime'>,
+  today: WorkoutSet[],
+  earlier: WorkoutSet[],
+): Set<string> {
+  const ids = new Set<string>()
+  const beats = (s: WorkoutSet, b: SetValues) => !s.isWarmup && (compareValues(ex, s, b) ?? 0) > 0
+  const complete = (s: WorkoutSet) => !s.isWarmup && compareValues(ex, s, s) !== null
+
+  let best: SetValues | undefined
+  for (const s of earlier) {
+    if (best ? beats(s, best) : complete(s)) best = s
+  }
+  if (!best) return ids
+  for (const s of [...today].sort((a, b) => a.order - b.order)) {
+    if (beats(s, best)) {
+      ids.add(s.id)
+      best = s
+    }
+  }
+  return ids
+}

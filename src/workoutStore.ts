@@ -111,7 +111,6 @@ export async function getLastSession(exerciseId: string, current: Workout): Prom
   return pickLastSession(sessions, current)
 }
 
-/** Neuer Satz, vorbefüllt mit passenden Werten. */
 /** Neuen, vorbefüllten Satz anlegen. Gibt die id des neuen Satzes zurück. */
 export async function addSet(workoutExerciseId: string): Promise<string | undefined> {
   const we = await db.workoutExercises.get(workoutExerciseId)

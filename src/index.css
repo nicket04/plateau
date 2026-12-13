@@ -357,6 +357,14 @@ button.compare-row:active { background: var(--c-pressed); }
 .delta.up { color: var(--c-positive); }
 .delta.down, .delta.same { color: var(--c-muted); }
 
+.best-tag {
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+  color: var(--c-accent-line);
+  border: 1px solid var(--c-accent-line); border-radius: 4px;
+  padding: 0 4px;
+}
+.editor-title .best-tag { margin-left: 8px; vertical-align: 1px; }
+
 .entry-empty { margin: 0 4px; }
 
 /* Gewählter Satz groß mit Plus/Minus */
