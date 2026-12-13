@@ -12,14 +12,11 @@ import { weekDays } from '../../home'
 import { Chevron } from '../../components/ExerciseBrowser'
 import { WorkoutEditor } from './WorkoutEditor'
 import { TemplateEditor } from './TemplateEditor'
-import { TemplateDetail } from './TemplateDetail'
 
 type View =
   | { name: 'loading' }
   | { name: 'home' }
   | { name: 'workout'; workoutId: string; initialEntry?: string }
-  /** Seite einer Vorlage */
-  | { name: 'template'; id: string }
   /** Vorlage bearbeiten; id 'new' = neue Vorlage */
   | { name: 'templateEdit'; id: string }
 
@@ -39,7 +36,7 @@ export function TrainingScreen({ onOpenBackup }: { onOpenBackup: () => void }) {
     })
   }, [])
 
-  const depth = (v: View) => ({ loading: 0, home: 0, workout: 1, template: 1, templateEdit: 2 })[v.name]
+  const depth = (v: View) => ({ loading: 0, home: 0, workout: 1, templateEdit: 1 })[v.name]
   function go(v: View) {
     navigate(directionFor(depth(view), depth(v)), () => {
       setViewState(v)
@@ -75,17 +72,8 @@ export function TrainingScreen({ onOpenBackup }: { onOpenBackup: () => void }) {
           onStartTemplate={startFromTemplate}
           onContinue={(id) => go({ name: 'workout', workoutId: id })}
           templates={templates}
-          onOpenTemplate={(id) => go({ name: 'template', id })}
+          onEditTemplate={(id) => go({ name: 'templateEdit', id })}
           onNewTemplate={() => go({ name: 'templateEdit', id: 'new' })}
-        />
-      )
-    case 'template':
-      return (
-        <TemplateDetail
-          templateId={view.id}
-          onBack={() => go({ name: 'home' })}
-          onEdit={() => go({ name: 'templateEdit', id: view.id })}
-          onStart={() => startFromTemplate(view.id)}
         />
       )
     case 'templateEdit': {
@@ -95,11 +83,7 @@ export function TrainingScreen({ onOpenBackup }: { onOpenBackup: () => void }) {
         <TemplateEditor
           key={view.id}
           template={existing}
-          onClose={async () => {
-            // Neue Vorlage → Startseite; bestehende → zurück auf ihre Seite (nach Löschen → Startseite).
-            const stillThere = view.id !== 'new' && (await db.templates.get(view.id))
-            go(stillThere ? { name: 'template', id: view.id } : { name: 'home' })
-          }}
+          onClose={() => go({ name: 'home' })}
         />
       )
     }
@@ -122,13 +106,15 @@ interface HomeProps {
   onContinue: (workoutId: string) => void
   onOpenBackup: () => void
   templates: Template[] | undefined
-  /** Seite einer Vorlage öffnen (dort: Bearbeiten, Training starten). */
-  onOpenTemplate: (id: string) => void
+  /** Vorlage im Editor öffnen (im Bearbeiten-Modus der Startseite). */
+  onEditTemplate: (id: string) => void
   onNewTemplate: () => void
 }
 
 function Home(props: HomeProps) {
-  const { onStartFree, onStartTemplate, onContinue, onOpenBackup, templates, onOpenTemplate, onNewTemplate } = props
+  const { onStartFree, onStartTemplate, onContinue, onOpenBackup, templates, onEditTemplate, onNewTemplate } = props
+  // Bearbeiten-Modus: Antippen einer Vorlage öffnet den Editor statt das Training zu starten.
+  const [editing, setEditing] = useState(false)
   const today = todayISO()
   const backup = useLiveQuery(async () => {
     const last = await getLastBackupAt()
@@ -195,10 +181,16 @@ function Home(props: HomeProps) {
           <>
             <div className="section-head">
               <h2 className="section-title">Vorlagen</h2>
-              <button className="text-btn" onClick={onNewTemplate}>
-                <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
-                Neue Vorlage
-              </button>
+              {templates.length > 0 ? (
+                <button className={editing ? 'text-btn strong' : 'text-btn'} onClick={() => setEditing(!editing)}>
+                  {editing ? 'Fertig' : 'Bearbeiten'}
+                </button>
+              ) : (
+                <button className="text-btn" onClick={onNewTemplate}>
+                  <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+                  Neue Vorlage
+                </button>
+              )}
             </div>
             {templates.length === 0 && (
               <p className="muted hint group-hint">
@@ -207,21 +199,30 @@ function Home(props: HomeProps) {
             )}
             <div className="template-grid">
               {templates.map((t) => (
-                <div key={t.id} className="template-card">
-                  <button className="template-open" onClick={() => onOpenTemplate(t.id)}>
+                <button
+                  key={t.id}
+                  className={editing ? 'template-tile editing' : 'template-tile'}
+                  onClick={() => (editing ? onEditTemplate(t.id) : onStartTemplate(t.id))}
+                  aria-label={editing ? `${t.name} bearbeiten` : `${t.name} starten`}
+                >
+                  <span className="tile-text">
                     <span className="name">{t.name}</span>
                     <small>
                       {t.exerciseIds.length} {t.exerciseIds.length === 1 ? 'Übung' : 'Übungen'}
                     </small>
-                  </button>
-                  <button className="play-btn" onClick={() => onStartTemplate(t.id)} aria-label={`${t.name} starten`}>
-                    <svg viewBox="0 0 24 24" aria-hidden><path d="M7 4.5v15l13-7.5z" /></svg>
-                  </button>
-                </div>
+                  </span>
+                  <span className="tile-icon" aria-hidden>
+                    {editing ? (
+                      <svg viewBox="0 0 24 24" className="pencil"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" /></svg>
+                    )}
+                  </span>
+                </button>
               ))}
-              <button className="free-card" onClick={onStartFree}>
+              <button className="free-card" onClick={editing ? onNewTemplate : onStartFree}>
                 <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
-                Freies Training
+                {editing ? 'Neue Vorlage' : 'Freies Training'}
               </button>
             </div>
           </>
