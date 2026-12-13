@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db'
-import { addExerciseToWorkout } from '../../workoutStore'
+import { addExerciseToWorkout, getRecentExerciseIds } from '../../workoutStore'
 import { Screen } from '../../components/Screen'
 import { ExerciseBrowser } from '../../components/ExerciseBrowser'
 
@@ -18,6 +18,14 @@ export function ExercisePicker({ workoutId, onBack, onPicked, onCreateNew }: Pro
     [workoutId],
   )
 
+  // Zuletzt trainierte Übungen oben – ohne die, die schon in diesem Training sind.
+  const recent = useLiveQuery(async () => {
+    const ids = await getRecentExerciseIds()
+    const inThis = new Set((await db.workoutExercises.where('workoutId').equals(workoutId).toArray()).map((we) => we.exerciseId))
+    const found = await db.exercises.bulkGet(ids.filter((id) => !inThis.has(id)))
+    return found.filter((e) => e && !e.archived).slice(0, 6) as NonNullable<(typeof found)[number]>[]
+  }, [workoutId])
+
   return (
     <Screen
       title="Übung hinzufügen"
@@ -31,6 +39,7 @@ export function ExercisePicker({ workoutId, onBack, onPicked, onCreateNew }: Pro
     >
       <ExerciseBrowser
         exercises={exercises}
+        recent={recent}
         onPick={async (e) => onPicked(await addExerciseToWorkout(workoutId, e.id))}
         badge={(e) =>
           inWorkout?.has(e.id) ? (

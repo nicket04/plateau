@@ -6,8 +6,8 @@ import { requestPersistentStorage } from './storage'
 import { ensureSeeded } from './seed'
 import { fixIosViewport } from './viewportFix'
 import { initTheme } from './theme'
-// Schriften liegen in der App (offline verfügbar): Fraunces für Titel, Inter für alles andere.
-import '@fontsource/fraunces/latin-500.css'
+// Schriften liegen in der App (offline verfügbar): Inter Tight für Titel, Inter für alles andere.
+import '@fontsource/inter-tight/latin-600.css'
 import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-500.css'
 import '@fontsource/inter/latin-600.css'

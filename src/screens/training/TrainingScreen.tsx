@@ -8,6 +8,7 @@ import { compareByName } from '../../exercise'
 import { formatBackupAge, getLastBackupAt, needsBackupReminder } from '../../backup'
 import { Screen } from '../../components/Screen'
 import { directionFor, navigate } from '../../nav'
+import { weekDays } from '../../home'
 import { Chevron } from '../../components/ExerciseBrowser'
 import { WorkoutEditor } from './WorkoutEditor'
 
@@ -111,6 +112,8 @@ function Home({ onStartFree, onStartTemplate, onContinue, onOpenBackup }: HomePr
       <div className="stack">
         <p className="muted subtitle">{formatDateLong(today)}</p>
 
+        <WeekStrip today={today} />
+
         {backup?.remind && (
           <button className="reminder" onClick={onOpenBackup}>
             <span className="dot" />
@@ -172,5 +175,56 @@ function Home({ onStartFree, onStartTemplate, onContinue, onOpenBackup }: HomePr
         )}
       </div>
     </Screen>
+  )
+}
+
+const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+const WEEKDAYS_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+
+/** Diese Woche auf einen Blick: Tage mit Training sind gefüllt, heute ist umrandet. */
+function WeekStrip({ today }: { today: string }) {
+  const week = useLiveQuery(async () => {
+    const days = weekDays(today)
+    const workouts = await db.workouts.where('date').between(days[0], days[6], true, true).toArray()
+    const perWorkout = await Promise.all(
+      workouts.map(async (w) => {
+        const weIds = (await db.workoutExercises.where('workoutId').equals(w.id).primaryKeys()) as string[]
+        const sets = weIds.length ? await db.sets.where('workoutExerciseId').anyOf(weIds).toArray() : []
+        return { date: w.date, workSets: sets.filter((s) => !s.isWarmup).length }
+      }),
+    )
+    const done = perWorkout.filter((w) => w.workSets > 0)
+    return {
+      days,
+      trained: new Set(done.map((w) => w.date)),
+      sessions: done.length,
+      sets: done.reduce((sum, w) => sum + w.workSets, 0),
+    }
+  }, [today])
+
+  if (!week) return null
+  return (
+    <section className="card week" aria-label="Diese Woche">
+      <div className="week-head">
+        <h2>Diese Woche</h2>
+        <span className="muted">
+          {week.sessions === 0
+            ? 'noch kein Training'
+            : `${week.sessions} ${week.sessions === 1 ? 'Training' : 'Trainings'} · ${week.sets} ${week.sets === 1 ? 'Satz' : 'Sätze'}`}
+        </span>
+      </div>
+      <ol className="week-days">
+        {week.days.map((d, i) => {
+          const trained = week.trained.has(d)
+          const cls = ['week-day', trained && 'trained', d === today && 'today', d > today && 'future'].filter(Boolean).join(' ')
+          return (
+            <li key={d} className={cls} aria-label={`${WEEKDAYS_LONG[i]} ${Number(d.slice(8))}.${trained ? ', trainiert' : ''}`}>
+              <span className="wd" aria-hidden>{WEEKDAYS[i]}</span>
+              <span className="day" aria-hidden>{Number(d.slice(8))}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
   )
 }

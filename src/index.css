@@ -49,8 +49,8 @@ html[data-theme='dark'] {
   color-scheme: dark;
 }
 
-/* Überschriften in Fraunces, alles andere in Inter */
-h1 { font-family: 'Fraunces', Georgia, serif; font-weight: 500; letter-spacing: -0.01em; }
+/* Überschriften in Inter Tight (schmaler geschnitten), alles andere in Inter */
+h1 { font-family: 'Inter Tight', 'Inter', system-ui, sans-serif; font-weight: 600; letter-spacing: -0.02em; }
 
 * { box-sizing: border-box; }
 
@@ -433,6 +433,7 @@ button.compare-row:active { background: var(--c-pressed); }
 
 /* ---- Vorlagen ---- */
 .header-btn.strong { font-weight: 600; }
+.header-meta { font-size: 15px; color: var(--c-secondary); padding: 0 8px; font-variant-numeric: tabular-nums; }
 .template-row { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; min-height: 56px; }
 .template-no {
   flex: none; width: 24px; height: 24px; border-radius: 50%;
@@ -466,6 +467,25 @@ button.compare-row:active { background: var(--c-pressed); }
 }
 button:disabled { opacity: .4; }
 .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c-accent); }
+/* Wochenübersicht auf der Training-Startseite */
+.week { padding: 12px 12px 16px; }
+.week-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 4px; margin-bottom: 12px; }
+.week-head h2 { margin: 0; }
+.week-head .muted { font-size: 13px; font-variant-numeric: tabular-nums; }
+.week-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.week-day { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.week-day .wd { font-size: 12px; color: var(--c-secondary); }
+.week-day .day {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums;
+  border: 1.5px solid transparent;
+}
+.week-day.future .day { color: var(--c-muted); }
+.week-day.today .day { border-color: var(--c-accent-line); }
+.week-day.today .wd { color: var(--c-text); font-weight: 600; }
+.week-day.trained .day { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+
 .reminder {
   display: flex; align-items: center; gap: 12px; width: 100%;
   padding: 12px 16px; border: 1px solid var(--c-hairline); border-radius: var(--radius);

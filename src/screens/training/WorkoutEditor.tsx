@@ -59,7 +59,7 @@ export function WorkoutEditor({ workoutId, initialEntry, onDone, onBack, backLab
           key={sub.weId}
           workoutExerciseId={sub.weId}
           onBack={() => go({ name: 'overview' })}
-          onOpen={(weId) => go({ name: 'entry', weId })}
+          onOpen={(weId, direction) => go({ name: 'entry', weId }, direction ?? 'forward')}
         />
       )
     case 'picker':

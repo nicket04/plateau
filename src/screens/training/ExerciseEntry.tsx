@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Exercise, type WorkoutSet } from '../../db'
 import { formatDateShort, formatSet, isEarlier, pickLastSession } from '../../logic'
@@ -10,12 +10,14 @@ import { Screen } from '../../components/Screen'
 import { DurationField, NumberField } from '../../components/NumberField'
 import { Chevron } from '../../components/ExerciseBrowser'
 import { Toggle } from '../../components/Toggle'
+import { swipeDirection } from '../../home'
+import type { NavDirection } from '../../nav'
 
 interface Props {
   workoutExerciseId: string
   onBack: () => void
-  /** Zu einer anderen Übung desselben Trainings wechseln ("Nächste Übung"). */
-  onOpen: (workoutExerciseId: string) => void
+  /** Zu einer anderen Übung desselben Trainings wechseln ("Nächste Übung", Wischen). */
+  onOpen: (workoutExerciseId: string, direction?: NavDirection) => void
 }
 
 /**
@@ -41,9 +43,45 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
     const earlier = sessions.filter((s) => s.workoutExerciseId !== we.id && isEarlier(s.workout, workout)).flatMap((s) => s.sets)
     const idx = siblings.findIndex((s) => s.id === we.id)
     const next = siblings[idx + 1]
+    const prev = siblings[idx - 1]
     const nextExercise = next ? await db.exercises.get(next.exerciseId) : undefined
-    return { we, exercise, sets, last, earlier, next: next && { id: next.id, name: nextExercise?.name ?? 'Nächste Übung' } }
+    return {
+      we, exercise, sets, last, earlier,
+      next: next && { id: next.id, name: nextExercise?.name ?? 'Nächste Übung' },
+      prevId: prev?.id,
+      position: { index: idx + 1, total: siblings.length },
+    }
   }, [workoutExerciseId])
+
+  // Wischen: nach links → nächste Übung, nach rechts → vorige Übung (bei der ersten: zur Übersicht).
+  const swipe = useRef<{ next?: () => void; prev?: () => void }>({})
+  swipe.current = {
+    next: data?.next ? () => onOpen(data.next!.id, 'forward') : undefined,
+    prev: data ? (data.prevId ? () => onOpen(data.prevId!, 'back') : onBack) : undefined,
+  }
+  useEffect(() => {
+    let start: { x: number; y: number; t: number } | null = null
+    const onStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement
+      // Nicht in Eingabefeldern (Text markieren) und nicht auf der Tab-Leiste.
+      start = e.touches.length === 1 && !target.closest('input, textarea, .tab-bar')
+        ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }
+        : null
+    }
+    const onEnd = (e: TouchEvent) => {
+      if (!start) return
+      const p = e.changedTouches[0]
+      const dir = swipeDirection(p.clientX - start.x, p.clientY - start.y, Date.now() - start.t)
+      start = null
+      if (dir) swipe.current[dir]?.()
+    }
+    document.addEventListener('touchstart', onStart, { passive: true })
+    document.addEventListener('touchend', onEnd, { passive: true })
+    return () => {
+      document.removeEventListener('touchstart', onStart)
+      document.removeEventListener('touchend', onEnd)
+    }
+  }, [])
 
   if (data === undefined) return null
   if (data === null) {
@@ -54,7 +92,7 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
     )
   }
 
-  const { we, exercise, sets, last, earlier, next } = data
+  const { we, exercise, sets, last, earlier, next, position } = data
   const rows = buildCompareRows(sets, last?.sets ?? [])
   const bests = newBestIds(exercise, sets, earlier)
   const todayRows = rows.filter((r) => r.today)
@@ -73,7 +111,16 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
   }
 
   return (
-    <Screen title={exercise.name} onBack={onBack} backLabel="Übersicht">
+    <Screen
+      title={exercise.name}
+      onBack={onBack}
+      backLabel="Übersicht"
+      action={position.total > 1 && (
+        <span className="header-meta" aria-label={`Übung ${position.index} von ${position.total}, wischen zum Wechseln`}>
+          {position.index} von {position.total}
+        </span>
+      )}
+    >
       <div className="stack">
         <ExerciseNote exercise={exercise} />
 
@@ -101,7 +148,7 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
         <TodayNote workoutExerciseId={we.id} initial={we.note ?? ''} />
 
         {next ? (
-          <button className="next-btn" onClick={() => onOpen(next.id)}>
+          <button className="next-btn" onClick={() => onOpen(next.id, 'forward')}>
             <span className="list-item-main">
               <small>Nächste Übung</small>
               <span className="next-name">{next.name}</span>

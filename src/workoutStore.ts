@@ -3,6 +3,7 @@ import { db, newId, type Workout, type WorkoutSet } from './db'
 import { pickLastSession, prefillSet, todayISO, type Session, type SetValues } from './logic'
 import type { ExerciseSession } from './chart'
 import { applyStep, type SetField } from './entry'
+import { recentExerciseIds } from './home'
 
 // ---------- Aktive Ansicht (damit die App nach einem Neustart dort weitermacht) ----------
 
@@ -103,6 +104,22 @@ export async function getExerciseSessions(exerciseId: string): Promise<ExerciseS
     const sets = allSets.filter((s) => s.workoutExerciseId === we.id).sort((a, b) => a.order - b.order)
     return [{ workout, workoutExerciseId: we.id, note: we.note, sets }]
   })
+}
+
+/** Übungen, zuletzt trainierte zuerst (nur Einheiten mit mindestens einem Satz). */
+export async function getRecentExerciseIds(limit = 20): Promise<string[]> {
+  const [withSets, wes, workouts] = await Promise.all([
+    db.sets.orderBy('workoutExerciseId').uniqueKeys(),
+    db.workoutExercises.toArray(),
+    db.workouts.toArray(),
+  ])
+  const used = new Set(withSets.map(String))
+  const byId = new Map(workouts.map((w) => [w.id, w]))
+  const uses = wes.flatMap((we) => {
+    const workout = byId.get(we.workoutId)
+    return used.has(we.id) && workout ? [{ exerciseId: we.exerciseId, workout }] : []
+  })
+  return recentExerciseIds(uses, limit)
 }
 
 /** Letzte Einheit dieser Übung vor dem gegebenen Training (siehe pickLastSession). */

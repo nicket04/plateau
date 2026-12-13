@@ -12,10 +12,12 @@ interface Props {
   emptyText?: string
   /** Wird gemeldet, damit z. B. "Neue Übung" die gewählte Kategorie übernehmen kann. */
   onFilterChange?: (filter: CategoryFilter) => void
+  /** Zuletzt benutzte Übungen – erscheinen ganz oben, solange nicht gesucht/gefiltert wird. */
+  recent?: Exercise[]
 }
 
 /** Suchfeld + Kategorie-Chips + nach Kategorie gruppierte Liste. */
-export function ExerciseBrowser({ exercises, onPick, badge, emptyText = 'Keine Übung gefunden.', onFilterChange }: Props) {
+export function ExerciseBrowser({ exercises, onPick, badge, emptyText = 'Keine Übung gefunden.', onFilterChange, recent }: Props) {
   const [query, setQuery] = useState('')
   const [filter, setFilterState] = useState<CategoryFilter>('Alle')
   const setFilter = (f: CategoryFilter) => {
@@ -29,11 +31,16 @@ export function ExerciseBrowser({ exercises, onPick, badge, emptyText = 'Keine �
     const visible = exercises
       .filter((e) => filter === 'Alle' || e.category === filter)
       .filter((e) => !q || searchKey(e.name).includes(q) || searchKey(e.note).includes(q))
-    return CATEGORIES.map((c) => ({
-      category: c,
+    const byCategory = CATEGORIES.map((c) => ({
+      key: c,
+      title: c as string,
       items: visible.filter((e) => e.category === c).sort(compareByName),
-    })).filter((g) => g.items.length > 0)
-  }, [exercises, query, filter])
+    }))
+    const showRecent = !q && filter === 'Alle' && recent && recent.length > 0
+    return [...(showRecent ? [{ key: 'recent', title: 'Zuletzt benutzt', items: recent }] : []), ...byCategory].filter(
+      (g) => g.items.length > 0,
+    )
+  }, [exercises, query, filter, recent])
 
   return (
     <>
@@ -58,8 +65,8 @@ export function ExerciseBrowser({ exercises, onPick, badge, emptyText = 'Keine �
       {exercises && groups.length === 0 && <p className="empty muted">{emptyText}</p>}
 
       {groups.map((g) => (
-        <section key={g.category} className="list-group">
-          <h2>{g.category}</h2>
+        <section key={g.key} className="list-group">
+          <h2>{g.title}</h2>
           <ul className="list">
             {g.items.map((e) => (
               <li key={e.id}>
