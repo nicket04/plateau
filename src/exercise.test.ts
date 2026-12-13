@@ -59,9 +59,10 @@ describe('searchKey', () => {
 
 describe('Startliste', () => {
   const seed = buildSeedExercises(0)
-  it('hat 35–45 Einträge mit eindeutigen IDs', () => {
+  // Ursprünglich ca. 35–45; mit Bizeps/Trizeps (Version 2) kamen 5 Übungen dazu.
+  it('hat 35–55 Einträge mit eindeutigen IDs', () => {
     expect(seed.length).toBeGreaterThanOrEqual(35)
-    expect(seed.length).toBeLessThanOrEqual(45)
+    expect(seed.length).toBeLessThanOrEqual(55)
     expect(new Set(seed.map((e) => e.id)).size).toBe(seed.length)
   })
   it('jede Übung hat gültige Messwerte und eine passende Graph-Metrik', () => {

@@ -1,9 +1,13 @@
 // Export/Import aller Daten (JSON) und CSV-Export der Sätze.
 import { db, type Exercise, type Template, type Workout, type WorkoutExercise, type WorkoutSet } from './db'
 import { formatDuration, isEarlier, todayISO } from './logic'
+import { migrateExercisesToV2 } from './migrations'
 
-/** Wird erhöht, wenn sich das Format ändert. Ältere Backups werden dann beim Import umgewandelt. */
-export const SCHEMA_VERSION = 1
+/**
+ * Wird erhöht, wenn sich das Format ändert. Ältere Backups werden dann beim Import umgewandelt.
+ * 2: Kategorie „Arme“ aufgeteilt in „Bizeps“ und „Trizeps“.
+ */
+export const SCHEMA_VERSION = 2
 
 export interface BackupData {
   exercises: Exercise[]
@@ -69,8 +73,13 @@ export function parseBackup(text: string): BackupFile {
       throw new Error(`Das Backup ist unvollständig oder beschädigt (${table}).`)
     }
   }
-  // Hier kämen später Umwandlungen älterer Versionen hin (if (f.schemaVersion === 1) …).
-  return f as BackupFile
+  // Ältere Backups auf den aktuellen Stand bringen.
+  const file = f as BackupFile
+  if (file.schemaVersion < 2) {
+    file.data.exercises = migrateExercisesToV2(file.data.exercises)
+    file.schemaVersion = 2
+  }
+  return file
 }
 
 export function summarizeBackup(f: BackupFile): string {

@@ -263,6 +263,12 @@ select.input {
 
 .list-group { margin: 16px 0; }
 .list-group h2 { margin: 0 4px 8px; }
+/* Kopf einer Gruppe mit Aktion rechts (z. B. „Bearbeiten“ bei den Vorlagen) */
+.list-group-head { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 4px; min-height: 32px; }
+.list-group-head h2 { margin: 0; }
+.head-btn { background: none; border: 0; padding: 4px 0 4px 12px; min-height: 32px; color: var(--c-accent-line); font-size: 15px; font-weight: 500; }
+.list-item.add-item { color: var(--c-accent-line); font-weight: 500; }
+.group-hint { margin-top: 8px; }
 .list { list-style: none; margin: 0; padding: 0; background: var(--c-surface); border-radius: var(--radius); overflow: hidden; }
 .list li + li { border-top: 1px solid var(--c-bg); }
 .list-item {

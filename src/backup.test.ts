@@ -62,9 +62,20 @@ describe('Export/Import-Roundtrip', () => {
 })
 
 describe('parseBackup', () => {
-  const valid = { app: 'plateau', schemaVersion: 1, exportedAt: '2026-12-13T10:00:00Z', data: { exercises: [], templates: [], workouts: [], workoutExercises: [], sets: [] } }
+  const valid = { app: 'plateau', schemaVersion: 2, exportedAt: '2026-12-13T10:00:00Z', data: { exercises: [], templates: [], workouts: [], workoutExercises: [], sets: [] } }
   it('akzeptiert ein gültiges Backup', () => {
-    expect(parseBackup(JSON.stringify(valid)).schemaVersion).toBe(1)
+    expect(parseBackup(JSON.stringify(valid)).schemaVersion).toBe(2)
+  })
+  it('wandelt Backups aus Version 1 um (Arme → Bizeps/Trizeps, neue Übungen)', () => {
+    const v1 = { ...valid, schemaVersion: 1, data: { ...valid.data, exercises: [
+      { id: 'seed-french-press', name: 'French Press', category: 'Arme' },
+      { id: 'seed-hammercurls', name: 'Hammercurls', category: 'Arme' },
+    ] } }
+    const f = parseBackup(JSON.stringify(v1))
+    expect(f.schemaVersion).toBe(2)
+    expect(f.data.exercises.find((e) => e.id === 'seed-french-press')?.category).toBe('Trizeps')
+    expect(f.data.exercises.find((e) => e.id === 'seed-hammercurls')?.category).toBe('Bizeps')
+    expect(f.data.exercises.some((e) => e.name === 'Trizeps-Kickbacks')).toBe(true)
   })
   it('lehnt kaputte oder fremde Dateien ab', () => {
     expect(() => parseBackup('kein json')).toThrow('keine gültige JSON')
@@ -117,7 +128,7 @@ describe('Backup-Erinnerung', () => {
 describe('summarizeBackup', () => {
   it('Einzahl und Mehrzahl', () => {
     const f = parseBackup(JSON.stringify({
-      app: 'plateau', schemaVersion: 1, exportedAt: '2026-12-13T10:00:00Z',
+      app: 'plateau', schemaVersion: 2, exportedAt: '2026-12-13T10:00:00Z',
       data: { exercises: [{ id: 'a' }, { id: 'b' }], templates: [{ id: 't' }], workouts: [{ id: 'w' }], workoutExercises: [], sets: [] },
     }))
     expect(summarizeBackup(f)).toBe('Backup vom 13.12.2026: 1 Training, 2 Übungen, 1 Vorlage')

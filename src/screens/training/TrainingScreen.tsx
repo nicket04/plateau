@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../../db'
+import { db, type Template } from '../../db'
 import { formatDateLong, todayISO } from '../../logic'
 import { createWorkout, deleteWorkoutIfEmpty, getActiveView, setActiveView } from '../../workoutStore'
 import { startWorkoutFromTemplate } from '../../templateStore'
@@ -11,15 +11,21 @@ import { directionFor, navigate } from '../../nav'
 import { weekDays } from '../../home'
 import { Chevron } from '../../components/ExerciseBrowser'
 import { WorkoutEditor } from './WorkoutEditor'
+import { TemplateEditor } from './TemplateEditor'
 
 type View =
   | { name: 'loading' }
   | { name: 'home' }
   | { name: 'workout'; workoutId: string; initialEntry?: string }
+  /** Vorlage bearbeiten; id 'new' = neue Vorlage */
+  | { name: 'template'; id: string }
 
-/** Training-Tab: Startseite → Übersicht eines Trainings → Eingabe pro Übung. */
+/** Training-Tab: Startseite (mit Vorlagen) → Übersicht eines Trainings → Eingabe pro Übung. */
 export function TrainingScreen({ onOpenBackup }: { onOpenBackup: () => void }) {
   const [view, setViewState] = useState<View>({ name: 'loading' })
+  // Bearbeiten-Modus der Vorlagen bleibt erhalten, während man eine Vorlage bearbeitet.
+  const [editTemplates, setEditTemplates] = useState(false)
+  const templates = useLiveQuery(() => db.templates.toArray().then((ts) => ts.sort(compareByName)), [])
 
   // Beim Öffnen dort weitermachen, wo man zuletzt war (falls ein Training offen ist).
   useEffect(() => {
@@ -32,7 +38,7 @@ export function TrainingScreen({ onOpenBackup }: { onOpenBackup: () => void }) {
     })
   }, [])
 
-  const depth = (v: View) => (v.name === 'workout' ? 1 : 0)
+  const depth = (v: View) => (v.name === 'workout' || v.name === 'template' ? 1 : 0)
   function go(v: View) {
     navigate(directionFor(depth(view), depth(v)), () => {
       setViewState(v)
@@ -67,8 +73,17 @@ export function TrainingScreen({ onOpenBackup }: { onOpenBackup: () => void }) {
           onOpenBackup={onOpenBackup}
           onStartTemplate={startFromTemplate}
           onContinue={(id) => go({ name: 'workout', workoutId: id })}
+          templates={templates}
+          editTemplates={editTemplates && (templates?.length ?? 0) > 0}
+          onToggleEditTemplates={() => setEditTemplates((e) => !e)}
+          onEditTemplate={(id) => go({ name: 'template', id })}
         />
       )
+    case 'template': {
+      const existing = templates?.find((t) => t.id === view.id)
+      if (view.id !== 'new' && !existing) return null
+      return <TemplateEditor key={view.id} template={existing} onClose={() => go({ name: 'home' })} />
+    }
     case 'workout':
       return (
         <WorkoutEditor
@@ -87,15 +102,22 @@ interface HomeProps {
   onStartTemplate: (templateId: string) => void
   onContinue: (workoutId: string) => void
   onOpenBackup: () => void
+  templates: Template[] | undefined
+  /** Bearbeiten-Modus: Tipp auf eine Vorlage öffnet den Editor statt das Training zu starten. */
+  editTemplates: boolean
+  onToggleEditTemplates: () => void
+  /** Vorlage bearbeiten; 'new' legt eine neue an. */
+  onEditTemplate: (id: string) => void
 }
 
-function Home({ onStartFree, onStartTemplate, onContinue, onOpenBackup }: HomeProps) {
+function Home(props: HomeProps) {
+  const { onStartFree, onStartTemplate, onContinue, onOpenBackup, templates, editTemplates, onToggleEditTemplates, onEditTemplate } = props
   const today = todayISO()
   const backup = useLiveQuery(async () => {
     const last = await getLastBackupAt()
     return { last, remind: needsBackupReminder(last, await db.workouts.count()) }
   }, [])
-  const templates = useLiveQuery(() => db.templates.toArray().then((ts) => ts.sort(compareByName)), [])
+  const exerciseNames = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e.name])), [])
   const todays = useLiveQuery(async () => {
     const ws = await db.workouts.where('date').equals(today).sortBy('createdAt')
     return Promise.all(
@@ -146,33 +168,52 @@ function Home({ onStartFree, onStartTemplate, onContinue, onOpenBackup }: HomePr
           </section>
         )}
 
-        {templates && templates.length > 0 && (
+        {templates && (
           <section className="list-group">
-            <h2>Aus Vorlage starten</h2>
+            <div className="list-group-head">
+              <h2>{editTemplates ? 'Vorlagen bearbeiten' : templates.length > 0 ? 'Aus Vorlage starten' : 'Vorlagen'}</h2>
+              {templates.length > 0 && (
+                <button className="head-btn" onClick={onToggleEditTemplates}>
+                  {editTemplates ? 'Fertig' : 'Bearbeiten'}
+                </button>
+              )}
+            </div>
             <ul className="list">
               {templates.map((t) => (
                 <li key={t.id}>
-                  <button className="list-item" onClick={() => onStartTemplate(t.id)}>
+                  <button
+                    className="list-item"
+                    onClick={() => (editTemplates ? onEditTemplate(t.id) : onStartTemplate(t.id))}
+                  >
                     <span className="list-item-main">
                       <span>{t.name}</span>
                       <small className="muted">
-                        {t.exerciseIds.length} {t.exerciseIds.length === 1 ? 'Übung' : 'Übungen'}
+                        {editTemplates
+                          ? t.exerciseIds.map((id) => exerciseNames?.get(id)).filter(Boolean).join(', ')
+                          : `${t.exerciseIds.length} ${t.exerciseIds.length === 1 ? 'Übung' : 'Übungen'}`}
                       </small>
                     </span>
-                    <span className="start-tag">Start</span>
+                    {editTemplates ? <Chevron /> : <span className="start-tag">Start</span>}
                   </button>
                 </li>
               ))}
+              <li>
+                <button className="list-item add-item" onClick={() => onEditTemplate('new')}>
+                  + Neue Vorlage
+                </button>
+              </li>
             </ul>
+            {templates.length === 0 && (
+              <p className="muted hint group-hint">
+                Mit Vorlagen startest du ein Training mit festen Übungen, z. B. „Push“ oder „Beine“.
+              </p>
+            )}
           </section>
         )}
 
         <button className={templates?.length ? 'btn-secondary' : 'btn-primary btn-large'} onClick={onStartFree}>
           Freies Training starten
         </button>
-        {templates?.length === 0 && (
-          <p className="muted hint">Vorlagen wie „Push“ oder „Beine“ legst du unter Mehr → Vorlagen an.</p>
-        )}
       </div>
     </Screen>
   )

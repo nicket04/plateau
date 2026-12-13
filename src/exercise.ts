@@ -1,6 +1,6 @@
 import type { Category, ChartMetric, Exercise } from './db'
 
-export const CATEGORIES: Category[] = ['Brust', 'Rücken', 'Beine', 'Schultern', 'Arme', 'Bauch', 'Cardio']
+export const CATEGORIES: Category[] = ['Brust', 'Rücken', 'Beine', 'Schultern', 'Bizeps', 'Trizeps', 'Bauch', 'Cardio']
 
 export const METRIC_LABELS: Record<ChartMetric, string> = {
   weight: 'Gewicht',

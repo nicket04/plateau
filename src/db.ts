@@ -1,8 +1,9 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { migrateExercisesToV2 } from './migrations'
 
 // ---- Datentypen (werden in Schritt 2 genutzt und ggf. verfeinert) ----
 
-export type Category = 'Brust' | 'Rücken' | 'Beine' | 'Schultern' | 'Arme' | 'Bauch' | 'Cardio'
+export type Category = 'Brust' | 'Rücken' | 'Beine' | 'Schultern' | 'Bizeps' | 'Trizeps' | 'Bauch' | 'Cardio'
 export type Load = 'weight' | 'level' | 'none'
 /** timeSum = Summe aller Zeiten eines Trainings (z. B. Cardio in mehreren Abschnitten). */
 export type ChartMetric = 'weight' | 'level' | 'time' | 'timeSum' | 'reps'
@@ -74,17 +75,26 @@ export const db = new Dexie('plateau') as Dexie & {
   meta: EntityTable<Meta, 'key'>
 }
 
-// Version 1. Spätere Änderungen bekommen eine neue Version (db.version(2)...)
-// mit .upgrade(), damit vorhandene Daten erhalten bleiben.
+// Jede Änderung am Datenmodell bekommt eine neue Version mit .upgrade(),
+// damit vorhandene Daten erhalten bleiben.
 // In den Strings stehen nur die Felder, nach denen gesucht/sortiert wird.
-db.version(1).stores({
+const STORES = {
   exercises: 'id, name, category, archived',
   templates: 'id, name',
   workouts: 'id, date, createdAt',
   workoutExercises: 'id, workoutId, exerciseId',
   sets: 'id, workoutExerciseId',
   meta: 'key',
-})
+}
+db.version(1).stores(STORES)
+
+// Version 2: Kategorie „Arme“ wird zu „Bizeps“ und „Trizeps“, neue Übungen in der Startliste.
+db.version(2)
+  .stores(STORES)
+  .upgrade(async (tx) => {
+    const table = tx.table<Exercise, string>('exercises')
+    await table.bulkPut(migrateExercisesToV2(await table.toArray()))
+  })
 
 /**
  * Eindeutige ID. crypto.randomUUID gibt es nur in "sicheren" Kontexten (HTTPS/localhost),
