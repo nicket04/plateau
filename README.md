@@ -28,16 +28,19 @@ npm run build    # erzeugt den Ordner dist/ (inkl. Service Worker)
 npm run preview  # liefert dist/ unter http://localhost:4173 aus
 ```
 
-## Splash-Screens
+## App-Icon und Startbilder
 
-Die Startbilder für das iPhone (`public/splash/`) werden aus `public/icon.svg` erzeugt.
-Nach einer Änderung am Icon neu erzeugen:
+Icon (`public/icon.svg`, `public/icon-*.png`) und die Startbilder fürs iPhone (`public/splash/`,
+je eine helle und eine dunkle Version) erzeugt ein Skript. Farben und Icon-Variante stehen oben in
+`scripts/make-icons.mjs`. Nach einer Änderung neu erzeugen:
 
 ```bash
-npm run splash
+npm run icons
 ```
 
-Das Skript (`scripts/make-splash.mjs`) trägt die passenden `<link>`-Tags automatisch in `index.html` ein.
+Das Skript trägt die passenden `<link>`-Tags automatisch in `index.html` ein.
+Achtung: iOS übernimmt ein neues Icon erst, wenn man die App vom Home-Bildschirm entfernt und neu hinzufügt
+(vorher Backup machen).
 
 ## Offline testen (am Mac)
 

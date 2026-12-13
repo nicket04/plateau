@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
-// Farben zentral, damit Manifest und CSS gleich bleiben.
-const BG = '#181717'
+// Hintergrund des hellen Modus (wie im CSS); der dunkle Modus setzt theme-color zur Laufzeit selbst.
+const BG = '#D8CFBC'
 
 export default defineConfig({
   // GitHub Pages liefert die App unter https://<name>.github.io/<repo>/ aus.
