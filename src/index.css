@@ -263,10 +263,6 @@ select.input {
 
 .list-group { margin: 16px 0; }
 .list-group h2 { margin: 0 4px 8px; }
-/* Kopf einer Gruppe mit Aktion rechts (z. B. „Bearbeiten“ bei den Vorlagen) */
-.list-group-head { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 4px; min-height: 32px; }
-.list-group-head h2 { margin: 0; }
-.head-btn { background: none; border: 0; padding: 4px 0 4px 12px; min-height: 32px; color: var(--c-accent-line); font-size: 15px; font-weight: 500; }
 .list-item.add-item { color: var(--c-accent-line); font-weight: 500; }
 .group-hint { margin-top: 8px; }
 .list { list-style: none; margin: 0; padding: 0; background: var(--c-surface); border-radius: var(--radius); overflow: hidden; }
@@ -464,6 +460,15 @@ button.compare-row:active { background: var(--c-pressed); }
   flex: none; padding: 6px 16px; border-radius: 16px;
   background: var(--c-accent); color: var(--c-on-accent); font-weight: 600; font-size: 15px;
 }
+/* Zeile mit eigenem Knopf rechts: Zeile öffnet die Vorlage, „Start“ startet direkt */
+.row-with-action { display: flex; align-items: center; }
+.row-with-action .list-item { flex: 1; min-width: 0; }
+button.start-tag { border: 0; min-height: 36px; margin-right: 12px; }
+button.start-tag:active { opacity: .85; }
+/* Übungsliste einer Vorlage (nicht antippbar) */
+.list-item.static { cursor: default; }
+.list-item.static:active { background: none; }
+.template-exercises { list-style: none; }
 
 /* ---- Backup ---- */
 .success {
