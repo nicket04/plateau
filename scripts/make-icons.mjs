@@ -4,39 +4,68 @@
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises'
 import sharp from 'sharp'
 
-const C = { beige: '#D8CFBC', carbon: '#1F1E1D', red: '#721214' }
-// Farben des Standard-Schemas „Blau & Rot“ für die Startbilder
-const B = { paper: '#ECE5DC', ink: '#00345E', red: '#BA2B2A', night: '#0B1928', paperText: '#EDE7DF', redLight: '#ED756B' }
+// Logo „Satz, luftig“: drei Hantelscheiben hintereinander, um 40° geneigt, nach hinten verblassend.
+// Gezeichnet auf einer 100er-Fläche. Jede Scheibe: Kante (Dicke), Vorderseite, Ring, Nabe, Loch.
+// Die Töne der hinteren Scheiben liegen in gleichen Schritten zwischen Scheibe und Hintergrund (OKLab).
 
-// App-Icon: Hintergrund, Stange + äußere Scheiben, innere Scheiben
-const ICON = { bg: C.carbon, bar: C.beige, plates: C.red }
-
-// Startbild: nur die Hantel (ohne Kachel) auf dem App-Hintergrund – passend zur Systemeinstellung
-const SPLASH = {
-  light: { bg: B.paper, bar: B.ink, plates: B.red },
-  dark: { bg: B.night, bar: B.paperText, plates: B.redLight },
+/** Eine Scheibe; bg = Farbe des Untergrunds (für Fuge, Loch und – vorne – die Linien). */
+const plate = (dx, { p, e }, bg, front) => {
+  const line = front ? bg : e
+  return `<g transform="translate(${dx} 0)">
+    <path d="M54 12H44A27 38 0 0 0 44 88H54A27 38 0 0 0 54 12Z" fill="${bg}" stroke="${bg}" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M54 12H44A27 38 0 0 0 44 88H54Z" fill="${e}"/>
+    <ellipse cx="54" cy="50" rx="27" ry="38" fill="${p}"/>
+    <ellipse cx="54" cy="50" rx="22" ry="31" fill="none" stroke="${line}" stroke-width="1.8"/>
+    <ellipse cx="54" cy="50" rx="9" ry="12.5" fill="none" stroke="${line}" stroke-width="1.8"/>
+    <ellipse cx="54" cy="50" rx="4.5" ry="6.5" fill="${bg}"/>
+  </g>`
 }
 
-/** Die Langhantel aus dem ursprünglichen Icon, auf einer 1024er-Fläche. */
-const barbell = ({ bar, plates }) => `
-  <rect x="200" y="492" width="624" height="40" rx="8" fill="${bar}"/>
-  <rect x="268" y="332" width="76" height="360" rx="20" fill="${plates}"/>
-  <rect x="680" y="332" width="76" height="360" rx="20" fill="${plates}"/>
-  <rect x="196" y="392" width="60" height="240" rx="18" fill="${bar}"/>
-  <rect x="768" y="392" width="60" height="240" rx="18" fill="${bar}"/>`
+/** Die drei Scheiben (hinten → vorne), mittig auf der 100er-Fläche. */
+const logo = ({ bg, back, mid, front }) => `<g transform="translate(50 50) rotate(40) scale(0.66) translate(-27 -50)">
+  ${plate(-44, back, bg, false)}
+  ${plate(-22, mid, bg, false)}
+  ${plate(0, front, bg, true)}
+</g>`
 
-const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" fill="${ICON.bg}"/>${barbell(ICON)}
+// App-Icon: Asphalt-Kachel, Scheiben in Paper
+const ICON = {
+  bg: '#302F2C',
+  back: { p: '#73716C', e: '#4E4D49' },
+  mid: { p: '#A9A79F', e: '#82807A' },
+  front: { p: '#EFEDE3', e: '#BBB9B1' },
+}
+
+// Startbild: nur das Logo (ohne Kachel) auf dem App-Hintergrund des Standard-Schemas „Blau & Rot“
+const SPLASH = {
+  light: {
+    bg: '#ECE5DC',
+    back: { p: '#9F9A94', e: '#C7C1B9' },
+    mid: { p: '#6A6762', e: '#8F8B85' },
+    front: { p: '#302F2C', e: '#5A5853' },
+  },
+  dark: {
+    bg: '#0B1928',
+    back: { p: '#58616A', e: '#2E3A46' },
+    mid: { p: '#999E9F', e: '#6A7278' },
+    front: { p: '#EFEDE3', e: '#AFB2B0' },
+  },
+}
+
+const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<rect width="100" height="100" fill="${ICON.bg}"/>
+${logo(ICON)}
 </svg>
 `
-// Nur die Hantel, eng zugeschnitten (für die Startbilder)
+// Nur das Logo, eng zugeschnitten (für die Startbilder); Umriss gemessen: x 14–86, y 15–85
+const GLYPH = { x: 14, y: 15, w: 72, h: 70 }
 const glyphSvg = (colors) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="196 332 632 360">${barbell(colors)}</svg>`
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${GLYPH.x} ${GLYPH.y} ${GLYPH.w} ${GLYPH.h}">${logo(colors)}</svg>`
 
 // ---- Icon ----
 await writeFile('public/icon.svg', iconSvg)
 for (const size of [180, 192, 512, 1024]) {
-  await sharp(Buffer.from(iconSvg)).resize(size, size).png({ compressionLevel: 9 }).toFile(`public/icon-${size}.png`)
+  await sharp(Buffer.from(iconSvg), { density: 300 }).resize(size, size).png({ compressionLevel: 9 }).toFile(`public/icon-${size}.png`)
   console.log(`✓ icon-${size}.png`)
 }
 
@@ -64,10 +93,10 @@ const links = []
 for (const [w, h, dpr] of DEVICES) {
   const pw = w * dpr
   const ph = h * dpr
-  const gw = Math.round(pw * 0.42) // Hantel = gut 40 % der Bildschirmbreite
-  const gh = Math.round((gw * 360) / 632)
+  const gw = Math.round(pw * 0.4) // Logo = 40 % der Bildschirmbreite
+  const gh = Math.round((gw * GLYPH.h) / GLYPH.w)
   for (const [scheme, colors] of Object.entries(SPLASH)) {
-    const glyph = await sharp(Buffer.from(glyphSvg(colors))).resize(gw, gh).png().toBuffer()
+    const glyph = await sharp(Buffer.from(glyphSvg(colors)), { density: 600 }).resize(gw, gh).png().toBuffer()
     const name = `splash/apple-splash-${pw}x${ph}-${scheme}.png`
     await sharp({ create: { width: pw, height: ph, channels: 3, background: colors.bg } })
       .composite([{ input: glyph, top: Math.round((ph - gh) / 2), left: Math.round((pw - gw) / 2) }])
