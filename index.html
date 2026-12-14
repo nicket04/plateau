@@ -6,13 +6,16 @@
     <meta name="theme-color" content="#F3F2EF" />
     <meta name="color-scheme" content="light dark" />
     <script>
-      // Hell/Dunkel sofort setzen, bevor die Seite gezeichnet wird (kein Aufblitzen).
+      // Hell/Dunkel und Farbschema sofort setzen, bevor die Seite gezeichnet wird (kein Aufblitzen).
       // Gleiche Logik wie in src/theme.ts.
       try {
         var p = localStorage.getItem('plateau-theme')
         var dark = p === 'dark' || (p !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        var asphalt = localStorage.getItem('plateau-scheme') === 'asphalt'
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#1F1E1D' : '#F3F2EF')
+        if (asphalt) document.documentElement.dataset.scheme = 'asphalt'
+        var bg = asphalt ? (dark ? '#302F2C' : '#EFEDE3') : (dark ? '#1F1E1D' : '#F3F2EF')
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', bg)
       } catch (e) {}
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />

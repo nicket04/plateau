@@ -1,7 +1,7 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 import type { ChartMetric } from '../db'
 import { formatAxisValue, yAxisTicks, type ChartPoint } from '../chart'
-import { cssColor, useTheme } from '../theme'
+import { cssColor, useScheme, useTheme } from '../theme'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -16,6 +16,8 @@ interface Props {
 export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
   // Farben aus den CSS-Variablen des aktuellen Modus (Recharts braucht echte Werte).
   const theme = useTheme()
+  // Auch beim Wechsel des Farbschemas neu zeichnen (die Farben kommen aus dem CSS).
+  const scheme = useScheme()
   const ACCENT = cssColor('--c-accent-line')
   const SECONDARY = cssColor('--c-secondary')
   const HAIRLINE = cssColor('--c-hairline')
@@ -42,7 +44,7 @@ export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
   }
 
   return (
-    <div className="chart" data-theme-key={theme}>
+    <div className="chart" data-theme-key={`${scheme}-${theme}`}>
       <ResponsiveContainer width="100%" height={220}>
         <LineChart data={points} margin={{ top: 12, right: 16, bottom: 4, left: 0 }}>
           <CartesianGrid stroke={HAIRLINE} vertical={false} />

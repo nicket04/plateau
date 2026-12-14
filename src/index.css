@@ -1,6 +1,7 @@
 /* ---- Farben (zentral) ----
    Hell ist der Grundzustand; html[data-theme="dark"] schaltet auf Dunkel.
-   Welcher Modus gilt, setzt theme.ts (System / Hell / Dunkel unter Mehr). */
+   html[data-scheme="asphalt"] wählt das zweite Farbschema „Paper & Asphalt“.
+   Modus und Schema setzt theme.ts (Mehr → Darstellung). */
 :root {
   /* Farbschema „Kreide“: Spiegelbild des dunklen Modus – gleicher warmer Ton, fast ohne Farbe */
   --c-bg: #f3f2ef;        /* App-Hintergrund */
@@ -64,6 +65,63 @@ html[data-theme='dark'] {
   --c-tint: rgba(227, 145, 140, 0.14);
   --c-tint-text: #e3918c;   /* Akzent als Schrift im Dunkeln (Kontrast 6:1 auf Karten) */
   --c-key: #3a3936;
+  --c-key-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+/* Farbschema „Paper & Asphalt“: nur zwei Farben, die beim Wechsel Hell/Dunkel die Rollen tauschen.
+   Hell: Paper (#EFEDE3) als Grund, Asphalt (#302F2C) für Schrift und Knöpfe – im Dunkeln umgekehrt.
+   Zwischentöne liegen auf der Linie zwischen beiden (OKLCH). Beide Blöcke setzen alle Variablen. */
+html[data-scheme='asphalt'] {
+  --c-bg: #efede3;
+  --c-surface: #fbfaf5;
+  --c-field: #e5e3d9;
+  --c-raised: #fbfaf5;
+  --c-pressed: #dfddd3;
+  --c-hairline: rgba(48, 47, 44, 0.12);
+  --c-card-edge: 0 0 0 1px rgba(48, 47, 44, 0.05), 0 1px 2px rgba(48, 47, 44, 0.06);
+  --c-tab-edge: 0 -1px 0 rgba(48, 47, 44, 0.08);
+  --c-text: #302f2c;
+  --c-secondary: #676661; /* Kontrast 4,9:1 auf Paper */
+  --c-muted: #807e78;
+  --c-accent: #302f2c;
+  --c-on-accent: #efede3;
+  --c-accent-line: #302f2c;
+  --c-positive: #2f6b3e;
+  --c-knob: #fbfaf5;
+  --c-knob-on: #fbfaf5;
+  --c-btn: linear-gradient(180deg, #3d3c39 0%, #302f2c 100%);
+  --c-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 2px rgba(48, 47, 44, 0.2), 0 8px 18px -10px rgba(48, 47, 44, 0.55);
+  --c-tint: rgba(48, 47, 44, 0.07);
+  --c-tint-text: #302f2c;
+  --c-key: #fbfaf5;
+  --c-key-shadow: 0 1px 0 rgba(48, 47, 44, 0.06), 0 1px 3px rgba(48, 47, 44, 0.16);
+  color-scheme: light;
+}
+
+html[data-scheme='asphalt'][data-theme='dark'] {
+  --c-bg: #302f2c;
+  --c-surface: #3a3936;
+  --c-field: #2d2c29;
+  --c-raised: #4d4c48;
+  --c-pressed: #474643;
+  --c-hairline: rgba(239, 237, 227, 0.12);
+  --c-card-edge: none;
+  --c-tab-edge: none;
+  --c-text: #efede3;
+  --c-secondary: #adaba3;
+  --c-muted: #898881;
+  --c-accent: #efede3;
+  --c-on-accent: #302f2c;
+  --c-accent-line: #efede3;
+  --c-positive: #7cc492;
+  --c-knob: #efede3;
+  --c-knob-on: #302f2c;   /* auf dem hellen, eingeschalteten Schalter */
+  --c-btn: linear-gradient(180deg, #f7f5eb 0%, #efede3 100%);
+  --c-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 8px 18px -10px rgba(0, 0, 0, 0.7);
+  --c-tint: rgba(239, 237, 227, 0.1);
+  --c-tint-text: #efede3;
+  --c-key: #4a4946;
   --c-key-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }
@@ -257,7 +315,7 @@ select.input {
   transition: transform .2s;
 }
 .switch:checked { background: var(--c-accent); }
-.switch:checked::after { transform: translateX(20px); }
+.switch:checked::after { transform: translateX(20px); background: var(--c-knob-on, var(--c-knob)); }
 
 .segmented { display: flex; background: var(--c-field); border-radius: 12px; padding: 4px; gap: 4px; }
 .segmented button {
@@ -691,3 +749,19 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes menu-in { from { opacity: 0; transform: scale(.94); } }
 @media (prefers-reduced-motion: reduce) { .menu, .menu-backdrop { animation: none; } }
+
+/* Mehr → Darstellung: Auswahl des Farbschemas */
+.card .card-sub { margin: 16px 0 8px; }
+.scheme-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.scheme-opt {
+  min-height: 52px; padding: 8px 10px; border-radius: 12px;
+  display: flex; align-items: center; gap: 10px;
+  border: 2px solid transparent; background: var(--c-field); color: var(--c-text);
+  font-size: 15px; font-weight: 500; text-align: left; line-height: 1.2;
+  transition: border-color .15s var(--ease), transform .14s var(--ease);
+}
+.scheme-opt:active { transform: scale(.97); }
+.scheme-opt.active { border-color: var(--c-accent-line); background: var(--c-surface); }
+.scheme-swatch { flex: none; display: flex; }
+.scheme-swatch span { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--c-surface), inset 0 0 0 1px rgba(127, 127, 127, 0.35); }
+.scheme-swatch span + span { margin-left: -6px; }

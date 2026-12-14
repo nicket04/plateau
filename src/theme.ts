@@ -1,16 +1,22 @@
 import { useSyncExternalStore } from 'react'
 
-// Erscheinungsbild: System (folgt dem iPhone), Hell oder Dunkel.
+// Erscheinungsbild: Modus (System/Hell/Dunkel) und Farbschema (Kreide/Asphalt).
 // Gespeichert in localStorage (nicht in der Datenbank), damit es schon vor dem
 // ersten Zeichnen bekannt ist – siehe das kleine Skript in index.html.
 
 export type ThemePref = 'system' | 'light' | 'dark'
 export type Theme = 'light' | 'dark'
+/** kreide: Kreide/Carbon mit rotem Akzent · asphalt: Paper & Asphalt, nur zwei Farben */
+export type Scheme = 'kreide' | 'asphalt'
 
 const KEY = 'plateau-theme'
+const SCHEME_KEY = 'plateau-scheme'
 const EVENT = 'plateau-theme-change'
-/** Hintergrundfarben je Modus – für die Statusleiste (theme-color). */
-export const THEME_BG: Record<Theme, string> = { light: '#F3F2EF', dark: '#1F1E1D' }
+/** Hintergrundfarben je Schema und Modus – für die Statusleiste (theme-color). */
+export const THEME_BG: Record<Scheme, Record<Theme, string>> = {
+  kreide: { light: '#F3F2EF', dark: '#1F1E1D' },
+  asphalt: { light: '#EFEDE3', dark: '#302F2C' },
+}
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
 
@@ -23,6 +29,14 @@ export function getThemePref(): ThemePref {
   }
 }
 
+export function getScheme(): Scheme {
+  try {
+    return localStorage.getItem(SCHEME_KEY) === 'asphalt' ? 'asphalt' : 'kreide'
+  } catch {
+    return 'kreide'
+  }
+}
+
 export function resolveTheme(pref: ThemePref = getThemePref()): Theme {
   if (pref === 'system') return darkQuery().matches ? 'dark' : 'light'
   return pref
@@ -30,9 +44,23 @@ export function resolveTheme(pref: ThemePref = getThemePref()): Theme {
 
 function applyTheme() {
   const theme = resolveTheme()
-  document.documentElement.dataset.theme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[theme])
+  const scheme = getScheme()
+  const root = document.documentElement
+  root.dataset.theme = theme
+  if (scheme === 'kreide') delete root.dataset.scheme
+  else root.dataset.scheme = scheme
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[scheme][theme])
   window.dispatchEvent(new Event(EVENT))
+}
+
+export function setScheme(scheme: Scheme) {
+  try {
+    if (scheme === 'kreide') localStorage.removeItem(SCHEME_KEY)
+    else localStorage.setItem(SCHEME_KEY, scheme)
+  } catch {
+    /* privater Modus o. Ä.: dann gilt die Wahl nur bis zum Neuladen */
+  }
+  applyTheme()
 }
 
 export function setThemePref(pref: ThemePref) {
@@ -61,6 +89,11 @@ function subscribe(cb: () => void) {
 /** Aktueller Modus ('light' | 'dark'), aktualisiert sich bei jedem Wechsel. */
 export function useTheme(): Theme {
   return useSyncExternalStore(subscribe, () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+}
+
+/** Gewähltes Farbschema, aktualisiert sich bei jedem Wechsel. */
+export function useScheme(): Scheme {
+  return useSyncExternalStore(subscribe, getScheme)
 }
 
 /** Gewählte Einstellung (System/Hell/Dunkel), aktualisiert sich bei jedem Wechsel. */
