@@ -1,6 +1,6 @@
 /* ---- Farben (zentral) ----
    Hell ist der Grundzustand; html[data-theme="dark"] schaltet auf Dunkel.
-   html[data-scheme="asphalt"] wählt das zweite Farbschema „Paper & Asphalt“.
+   html[data-scheme="asphalt"|"zeitung"] wählt ein anderes Farbschema (Paper & Asphalt, Zeitung).
    Modus und Schema setzt theme.ts (Mehr → Darstellung). */
 :root {
   /* Farbschema „Kreide“: Spiegelbild des dunklen Modus – gleicher warmer Ton, fast ohne Farbe */
@@ -29,6 +29,11 @@
   --c-key: #ffffff;                       /* Plus/Minus-Tasten */
   --c-key-shadow: 0 1px 0 rgba(31, 30, 29, 0.06), 0 1px 3px rgba(31, 30, 29, 0.14);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Titel und Hervorhebungen (Bestwert, „Heute“): folgen normal Schrift bzw. Akzent,
+     im Schema „Zeitung“ sind sie rot wie Schlagzeilen */
+  --c-title: var(--c-text);
+  --c-mark: var(--c-tint-text);
+  --c-mark-tint: var(--c-tint);
   color-scheme: light;
 
   --radius: 12px;
@@ -66,6 +71,69 @@ html[data-theme='dark'] {
   --c-tint-text: #e3918c;   /* Akzent als Schrift im Dunkeln (Kontrast 6:1 auf Karten) */
   --c-key: #3a3936;
   --c-key-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+/* Farbschema „Zeitung“: Zeitungspapier, kräftiges Blau, Schlagzeilen-Rot (aus einem Zeitungsplakat).
+   Hell: Papier-Grund, Schrift dunkelblau, Knöpfe blau, Titel rot.
+   Dunkel: Nachtblau als Grund, Papier als Schrift, Blau und Rot aufgehellt. */
+html[data-scheme='zeitung'] {
+  --c-bg: #ece5dc;
+  --c-surface: #f8f3ec;
+  --c-field: #e3dbd1;
+  --c-raised: #f8f3ec;
+  --c-pressed: #dbd3c8;
+  --c-hairline: rgba(0, 52, 94, 0.12);
+  --c-card-edge: 0 0 0 1px rgba(0, 52, 94, 0.05), 0 1px 2px rgba(0, 52, 94, 0.06);
+  --c-tab-edge: 0 -1px 0 rgba(0, 52, 94, 0.08);
+  --c-text: #00345e;      /* Dunkelblau statt Schwarz, wie der Fließtext auf dem Plakat */
+  --c-secondary: #475d73;
+  --c-muted: #738292;
+  --c-accent: #0b68ae;
+  --c-on-accent: #ffffff;
+  --c-accent-line: #0b68ae;
+  --c-positive: #2f6b3e;
+  --c-knob: #ffffff;
+  --c-knob-on: #ffffff;
+  --c-btn: linear-gradient(180deg, #2176bd 0%, #0b68ae 100%);
+  --c-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(0, 52, 94, 0.2), 0 8px 18px -10px rgba(0, 52, 94, 0.55);
+  --c-tint: rgba(11, 104, 174, 0.09);
+  --c-tint-text: #005a9c;
+  --c-key: #f8f3ec;
+  --c-key-shadow: 0 1px 0 rgba(0, 52, 94, 0.06), 0 1px 3px rgba(0, 52, 94, 0.16);
+  --c-title: #ba2b2a;     /* Schlagzeilen-Rot */
+  --c-mark: #ba2b2a;
+  --c-mark-tint: rgba(186, 43, 42, 0.1);
+  color-scheme: light;
+}
+
+html[data-scheme='zeitung'][data-theme='dark'] {
+  --c-bg: #0b1928;
+  --c-surface: #142537;
+  --c-field: #08141f;
+  --c-raised: #23374c;
+  --c-pressed: #1b3043;
+  --c-hairline: rgba(237, 231, 223, 0.12);
+  --c-card-edge: none;
+  --c-tab-edge: none;
+  --c-text: #ede7df;
+  --c-secondary: #a2b0be;
+  --c-muted: #6d7c8c;
+  --c-accent: #106fb8;
+  --c-on-accent: #ffffff;
+  --c-accent-line: #84b6e8;
+  --c-positive: #7cc492;
+  --c-knob: #ede7df;
+  --c-knob-on: #ffffff;
+  --c-btn: linear-gradient(180deg, #237bc5 0%, #106fb8 100%);
+  --c-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 18px -10px rgba(0, 0, 0, 0.7);
+  --c-tint: rgba(132, 182, 232, 0.14);
+  --c-tint-text: #84b6e8;
+  --c-key: #253a4e;
+  --c-key-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.45);
+  --c-title: #ed756b;
+  --c-mark: #ed756b;
+  --c-mark-tint: rgba(237, 117, 107, 0.14);
   color-scheme: dark;
 }
 
@@ -156,7 +224,7 @@ h2 { font-weight: 600; }
   padding-left: max(20px, env(safe-area-inset-left));
   padding-right: max(20px, env(safe-area-inset-right));
 }
-.app-header h1 { font-size: 34px; line-height: 1.15; }
+.app-header h1 { font-size: 34px; line-height: 1.15; color: var(--c-title); }
 
 /* Kopfzeile: links Zurück, rechts Aktion */
 .header-bar { display: flex; justify-content: space-between; align-items: center; min-height: 36px; margin: 0 -8px 2px; }
@@ -449,7 +517,7 @@ button.compare-row:active { background: var(--c-pressed); }
 
 .best-tag {
   font-size: 12px; font-weight: 600; white-space: nowrap;
-  color: var(--c-tint-text); background: var(--c-tint);
+  color: var(--c-mark); background: var(--c-mark-tint);
   border-radius: 6px; padding: 1px 8px;
 }
 
@@ -618,7 +686,7 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 /* Startseite: heutiges Training als Hauptkarte */
 .hero { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 20px; }
 .hero-text { display: flex; flex-direction: column; gap: 4px; }
-.hero-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--c-tint-text); }
+.hero-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--c-mark); }
 .hero .hero-title { margin: 0; color: var(--c-text); font-weight: 600; font-family: 'Inter Tight', 'Inter', system-ui, sans-serif; font-size: 26px; line-height: 1.2; letter-spacing: -0.015em; }
 .hero-meta { font-size: 15px; color: var(--c-secondary); font-variant-numeric: tabular-nums; }
 .progress { height: 6px; border-radius: 3px; background: var(--c-field); overflow: hidden; }
@@ -626,7 +694,7 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 
 /* Abschnitts-Kopf mit Aktion rechts */
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 4px -8px; }
-.section-title { font-family: 'Inter Tight', 'Inter', system-ui, sans-serif; font-size: 22px; letter-spacing: -0.01em; }
+.section-title { color: var(--c-title); font-family: 'Inter Tight', 'Inter', system-ui, sans-serif; font-size: 22px; letter-spacing: -0.01em; }
 .text-btn {
   display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0;
   border: 0; background: none; color: var(--c-tint-text); font-size: 15px; font-weight: 500;
@@ -752,10 +820,10 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 
 /* Mehr → Darstellung: Auswahl des Farbschemas */
 .card .card-sub { margin: 16px 0 8px; }
-.scheme-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.scheme-picker { display: flex; flex-direction: column; gap: 8px; }
 .scheme-opt {
-  min-height: 52px; padding: 8px 10px; border-radius: 12px;
-  display: flex; align-items: center; gap: 10px;
+  width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 12px;
+  display: flex; align-items: center; gap: 12px;
   border: 2px solid transparent; background: var(--c-field); color: var(--c-text);
   font-size: 15px; font-weight: 500; text-align: left; line-height: 1.2;
   transition: border-color .15s var(--ease), transform .14s var(--ease);

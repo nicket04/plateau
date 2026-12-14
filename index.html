@@ -11,10 +11,12 @@
       try {
         var p = localStorage.getItem('plateau-theme')
         var dark = p === 'dark' || (p !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
-        var asphalt = localStorage.getItem('plateau-scheme') === 'asphalt'
+        var bgs = { kreide: ['#F3F2EF', '#1F1E1D'], asphalt: ['#EFEDE3', '#302F2C'], zeitung: ['#ECE5DC', '#0B1928'] }
+        var s = localStorage.getItem('plateau-scheme')
+        if (!bgs[s]) s = 'kreide'
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-        if (asphalt) document.documentElement.dataset.scheme = 'asphalt'
-        var bg = asphalt ? (dark ? '#302F2C' : '#EFEDE3') : (dark ? '#1F1E1D' : '#F3F2EF')
+        if (s !== 'kreide') document.documentElement.dataset.scheme = s
+        var bg = bgs[s][dark ? 1 : 0]
         document.querySelector('meta[name="theme-color"]').setAttribute('content', bg)
       } catch (e) {}
     </script>

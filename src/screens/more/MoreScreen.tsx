@@ -16,6 +16,7 @@ export type MoreView = 'menu' | 'backup'
 const SCHEMES: { id: Scheme; name: string; colors: string[] }[] = [
   { id: 'kreide', name: 'Kreide & Rot', colors: ['#F3F2EF', '#1F1E1D', '#711D1F'] },
   { id: 'asphalt', name: 'Paper & Asphalt', colors: ['#EFEDE3', '#302F2C'] },
+  { id: 'zeitung', name: 'Zeitung', colors: ['#ECE5DC', '#0B68AE', '#BA2B2A'] },
 ]
 
 /** Mehr-Tab: Backup, Darstellung, Infos. (Vorlagen liegen im Training-Tab.) */

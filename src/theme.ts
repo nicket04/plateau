@@ -6,8 +6,8 @@ import { useSyncExternalStore } from 'react'
 
 export type ThemePref = 'system' | 'light' | 'dark'
 export type Theme = 'light' | 'dark'
-/** kreide: Kreide/Carbon mit rotem Akzent · asphalt: Paper & Asphalt, nur zwei Farben */
-export type Scheme = 'kreide' | 'asphalt'
+/** kreide: Kreide/Carbon mit rotem Akzent · asphalt: Paper & Asphalt, nur zwei Farben · zeitung: Papier, Blau, Rot */
+export type Scheme = 'kreide' | 'asphalt' | 'zeitung'
 
 const KEY = 'plateau-theme'
 const SCHEME_KEY = 'plateau-scheme'
@@ -16,6 +16,7 @@ const EVENT = 'plateau-theme-change'
 export const THEME_BG: Record<Scheme, Record<Theme, string>> = {
   kreide: { light: '#F3F2EF', dark: '#1F1E1D' },
   asphalt: { light: '#EFEDE3', dark: '#302F2C' },
+  zeitung: { light: '#ECE5DC', dark: '#0B1928' },
 }
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -31,7 +32,8 @@ export function getThemePref(): ThemePref {
 
 export function getScheme(): Scheme {
   try {
-    return localStorage.getItem(SCHEME_KEY) === 'asphalt' ? 'asphalt' : 'kreide'
+    const v = localStorage.getItem(SCHEME_KEY)
+    return v === 'asphalt' || v === 'zeitung' ? v : 'kreide'
   } catch {
     return 'kreide'
   }
