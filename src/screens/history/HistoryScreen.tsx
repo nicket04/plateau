@@ -61,21 +61,17 @@ export function HistoryScreen() {
 
 function HistoryList({ onOpen }: { onOpen: (workoutId: string) => void }) {
   const data = useLiveQuery(async () => {
-    const [workouts, wes, exercises, sets, templates] = await Promise.all([
+    const [workouts, wes, sets, templates] = await Promise.all([
       db.workouts.toArray(),
       db.workoutExercises.toArray(),
-      db.exercises.toArray(),
       db.sets.toArray(),
       db.templates.toArray(),
     ])
     const templateName = new Map(templates.map((t) => [t.id, t.name]))
-    const exName = new Map(exercises.map((e) => [e.id, e.name]))
     return workouts.sort(compareWorkoutsNewestFirst).map((w) => {
-      const own = wes.filter((we) => we.workoutId === w.id).sort((a, b) => a.order - b.order)
-      const ownIds = new Set(own.map((we) => we.id))
+      const ownIds = new Set(wes.filter((we) => we.workoutId === w.id).map((we) => we.id))
       return {
         workout: w,
-        names: own.map((we) => exName.get(we.exerciseId) ?? 'Gelöschte Übung'),
         templateName: w.templateId ? templateName.get(w.templateId) : undefined,
         workSets: countWorkSets(sets.filter((s) => ownIds.has(s.workoutExerciseId))),
       }
@@ -92,7 +88,7 @@ function HistoryList({ onOpen }: { onOpen: (workoutId: string) => void }) {
           <section key={g.month} className="list-group">
             <h2>{formatMonth(g.month + '-01')}</h2>
             <ul className="list">
-              {g.items.map(({ workout, names, workSets, templateName }) => (
+              {g.items.map(({ workout, workSets, templateName }) => (
                 <li key={workout.id}>
                   <button className="list-item" onClick={() => onOpen(workout.id)}>
                     <span className="list-item-main">
@@ -100,7 +96,6 @@ function HistoryList({ onOpen }: { onOpen: (workoutId: string) => void }) {
                         {formatDateWeekday(workout.date)}
                         {templateName && <span className="muted"> · {templateName}</span>}
                       </span>
-                      <small className="muted">{names.length ? names.join(', ') : 'keine Übungen'}</small>
                     </span>
                     <span className="muted nowrap">
                       {workSets} {workSets === 1 ? 'Satz' : 'Sätze'}
