@@ -3,8 +3,9 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
-// Hintergrund des hellen Modus (wie im CSS); der dunkle Modus setzt theme-color zur Laufzeit selbst.
-const BG = '#ECE5DC'
+// Hintergrund für Startbildschirm/Manifest: Paper (wie die hellen Startbilder).
+// Die tatsächliche Statusleisten-Farbe setzt theme.ts zur Laufzeit je nach Schema und Modus.
+const BG = '#EFEDE3'
 
 export default defineConfig({
   // GitHub Pages liefert die App unter https://<name>.github.io/<repo>/ aus.

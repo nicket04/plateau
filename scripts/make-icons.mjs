@@ -36,20 +36,16 @@ const ICON = {
   front: { p: '#EFEDE3', e: '#BBB9B1' },
 }
 
-// Startbild: nur das Logo (ohne Kachel) auf dem App-Hintergrund des Standard-Schemas „Blau & Rot“
+// Startbild: nur das Logo (ohne Kachel) in Paper & Asphalt – hell Paper-Grund mit Asphalt-Scheiben,
+// dunkel Asphalt-Grund mit Paper-Scheiben (wie das Icon)
 const SPLASH = {
   light: {
-    bg: '#ECE5DC',
-    back: { p: '#9F9A94', e: '#C7C1B9' },
-    mid: { p: '#6A6762', e: '#8F8B85' },
-    front: { p: '#302F2C', e: '#5A5853' },
+    bg: '#EFEDE3',
+    back: { p: '#A19F98', e: '#C9C7BF' },
+    mid: { p: '#6B6A64', e: '#918F89' },
+    front: { p: '#302F2C', e: '#6A6863' },
   },
-  dark: {
-    bg: '#0B1928',
-    back: { p: '#58616A', e: '#2E3A46' },
-    mid: { p: '#999E9F', e: '#6A7278' },
-    front: { p: '#EFEDE3', e: '#AFB2B0' },
-  },
+  dark: { ...ICON },
 }
 
 const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
