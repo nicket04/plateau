@@ -1,39 +1,38 @@
 /* ---- Farben (zentral) ----
-   Hell ist der Grundzustand; html[data-theme="dark"] schaltet auf Dunkel.
-   html[data-scheme="asphalt"|"zeitung"] wählt ein anderes Farbschema (Paper & Asphalt, Zeitung).
+   Grundzustand ist das Farbschema „Blau & Rot“ (Zeitungspapier, kräftiges Blau, Schlagzeilen-Rot).
+   html[data-theme="dark"] schaltet auf Dunkel, html[data-scheme="asphalt"] auf „Paper & Asphalt“.
    Modus und Schema setzt theme.ts (Mehr → Darstellung). */
 :root {
-  /* Farbschema „Kreide“: Spiegelbild des dunklen Modus – gleicher warmer Ton, fast ohne Farbe */
-  --c-bg: #f3f2ef;        /* App-Hintergrund */
-  --c-surface: #ffffff;   /* Karten, Tab-Leiste */
-  --c-field: #edece9;     /* Felder und Tasten auf Karten */
-  --c-raised: #ffffff;    /* aktives Segment */
-  --c-pressed: #e6e5e1;   /* gedrückte Zeilen und Buttons */
-  --c-hairline: rgba(31, 30, 29, 0.1); /* feine Rahmen und Linien */
-  --c-card-edge: 0 0 0 1px rgba(31, 30, 29, 0.04), 0 1px 2px rgba(31, 30, 29, 0.05); /* Kante weißer Karten */
-  --c-tab-edge: 0 -1px 0 rgba(31, 30, 29, 0.08);
-  --c-text: #1f1e1d;      /* Haupttext, Icons (= Hintergrund des dunklen Modus) */
-  --c-secondary: #65625c; /* Untertitel, Hinweise, Beschriftungen */
-  --c-muted: #8a867f;     /* Aufwärmsätze, Deaktiviertes, Deko */
-  /* Akzent „Leiser“: Farbton von #721214, aber weniger gesättigt (OKLCH 0.37 / 0.118 / 24) */
-  --c-accent: #711d1f;    /* Hauptaktion (Fläche) */
+  /* Hell: Papier-Grund, Schrift dunkelblau, Knöpfe blau, Titel rot */
+  --c-bg: #ece5dc;        /* App-Hintergrund (Zeitungspapier) */
+  --c-surface: #f8f3ec;   /* Karten, Tab-Leiste */
+  --c-field: #e3dbd1;     /* Felder und Tasten auf Karten */
+  --c-raised: #f8f3ec;    /* aktives Segment */
+  --c-pressed: #dbd3c8;   /* gedrückte Zeilen und Buttons */
+  --c-hairline: rgba(0, 52, 94, 0.12); /* feine Rahmen und Linien */
+  --c-card-edge: 0 0 0 1px rgba(0, 52, 94, 0.05), 0 1px 2px rgba(0, 52, 94, 0.06);
+  --c-tab-edge: 0 -1px 0 rgba(0, 52, 94, 0.08);
+  --c-text: #00345e;      /* Dunkelblau statt Schwarz, wie der Fließtext einer Zeitung */
+  --c-secondary: #475d73; /* Untertitel, Hinweise, Beschriftungen */
+  --c-muted: #738292;     /* Aufwärmsätze, Deaktiviertes, Deko */
+  --c-accent: #0b68ae;    /* Hauptaktion (Fläche) */
   --c-on-accent: #ffffff; /* Text auf der Akzentfläche */
-  --c-accent-line: #711d1f; /* Akzent als Linie/Ring/Text (Graph, aktiver Satz) */
+  --c-accent-line: #0b68ae; /* Akzent als Linie/Ring/Text (Graph, aktiver Satz) */
   --c-positive: #2f6b3e;  /* besser als letztes Mal */
   --c-knob: #ffffff;      /* Knopf im Ein/Aus-Schalter */
-  /* Knöpfe: Hauptknopf mit leichtem Verlauf im Akzent-Rot, Zweitknöpfe rot eingefärbt */
-  --c-btn: linear-gradient(180deg, #7e2929 0%, #711d1f 100%);
-  --c-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(31, 30, 29, 0.18), 0 8px 18px -10px rgba(31, 30, 29, 0.5);
-  --c-tint: rgba(113, 29, 31, 0.08);      /* Akzent als zarte Fläche */
-  --c-tint-text: #711d1f;                 /* Akzent als Text/Icon (auch auf --c-tint) */
-  --c-key: #ffffff;                       /* Plus/Minus-Tasten */
-  --c-key-shadow: 0 1px 0 rgba(31, 30, 29, 0.06), 0 1px 3px rgba(31, 30, 29, 0.14);
+  --c-knob-on: #ffffff;   /* … im eingeschalteten Schalter */
+  /* Knöpfe: Hauptknopf mit leichtem Verlauf im Akzent-Blau, Zweitknöpfe blau eingefärbt */
+  --c-btn: linear-gradient(180deg, #2176bd 0%, #0b68ae 100%);
+  --c-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(0, 52, 94, 0.2), 0 8px 18px -10px rgba(0, 52, 94, 0.55);
+  --c-tint: rgba(11, 104, 174, 0.09);     /* Akzent als zarte Fläche */
+  --c-tint-text: #005a9c;                 /* Akzent als Text/Icon (auch auf --c-tint) */
+  --c-key: #f8f3ec;                       /* Plus/Minus-Tasten */
+  --c-key-shadow: 0 1px 0 rgba(0, 52, 94, 0.06), 0 1px 3px rgba(0, 52, 94, 0.16);
+  /* Titel und Hervorhebungen (Bestwert, „Heute“) in Schlagzeilen-Rot */
+  --c-title: #ba2b2a;
+  --c-mark: #ba2b2a;
+  --c-mark-tint: rgba(186, 43, 42, 0.1);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* Titel und Hervorhebungen (Bestwert, „Heute“): folgen normal Schrift bzw. Akzent,
-     im Schema „Zeitung“ sind sie rot wie Schlagzeilen */
-  --c-title: var(--c-text);
-  --c-mark: var(--c-tint-text);
-  --c-mark-tint: var(--c-tint);
   color-scheme: light;
 
   --radius: 12px;
@@ -50,78 +49,21 @@
 }
 
 html[data-theme='dark'] {
-  --c-bg: #1f1e1d;        /* warmes Carbon-Schwarz */
-  --c-surface: #2a2927;
-  --c-field: #1f1e1d;
-  --c-raised: #3a3936;
-  --c-pressed: #33322f;
-  --c-hairline: rgba(236, 234, 230, 0.1);
-  --c-card-edge: none;    /* im Dunkeln trennen die Flächenstufen */
-  --c-tab-edge: none;
-  --c-text: #eceae6;
-  --c-secondary: #a8a59e;
-  --c-muted: #77736c;
-  --c-accent: #711d1f;
-  --c-on-accent: #ffffff;
-  --c-accent-line: #e3918c; /* gleicher Farbton, hell: auf Dunkel wäre #711d1f als Linie kaum sichtbar */
-  --c-positive: #7cc492;
-  --c-knob: #eceae6;
-  --c-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 18px -10px rgba(0, 0, 0, 0.7);
-  --c-tint: rgba(227, 145, 140, 0.14);
-  --c-tint-text: #e3918c;   /* Akzent als Schrift im Dunkeln (Kontrast 6:1 auf Karten) */
-  --c-key: #3a3936;
-  --c-key-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.45);
-  color-scheme: dark;
-}
-
-/* Farbschema „Zeitung“: Zeitungspapier, kräftiges Blau, Schlagzeilen-Rot (aus einem Zeitungsplakat).
-   Hell: Papier-Grund, Schrift dunkelblau, Knöpfe blau, Titel rot.
-   Dunkel: Nachtblau als Grund, Papier als Schrift, Blau und Rot aufgehellt. */
-html[data-scheme='zeitung'] {
-  --c-bg: #ece5dc;
-  --c-surface: #f8f3ec;
-  --c-field: #e3dbd1;
-  --c-raised: #f8f3ec;
-  --c-pressed: #dbd3c8;
-  --c-hairline: rgba(0, 52, 94, 0.12);
-  --c-card-edge: 0 0 0 1px rgba(0, 52, 94, 0.05), 0 1px 2px rgba(0, 52, 94, 0.06);
-  --c-tab-edge: 0 -1px 0 rgba(0, 52, 94, 0.08);
-  --c-text: #00345e;      /* Dunkelblau statt Schwarz, wie der Fließtext auf dem Plakat */
-  --c-secondary: #475d73;
-  --c-muted: #738292;
-  --c-accent: #0b68ae;
-  --c-on-accent: #ffffff;
-  --c-accent-line: #0b68ae;
-  --c-positive: #2f6b3e;
-  --c-knob: #ffffff;
-  --c-knob-on: #ffffff;
-  --c-btn: linear-gradient(180deg, #2176bd 0%, #0b68ae 100%);
-  --c-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(0, 52, 94, 0.2), 0 8px 18px -10px rgba(0, 52, 94, 0.55);
-  --c-tint: rgba(11, 104, 174, 0.09);
-  --c-tint-text: #005a9c;
-  --c-key: #f8f3ec;
-  --c-key-shadow: 0 1px 0 rgba(0, 52, 94, 0.06), 0 1px 3px rgba(0, 52, 94, 0.16);
-  --c-title: #ba2b2a;     /* Schlagzeilen-Rot */
-  --c-mark: #ba2b2a;
-  --c-mark-tint: rgba(186, 43, 42, 0.1);
-  color-scheme: light;
-}
-
-html[data-scheme='zeitung'][data-theme='dark'] {
+  /* Dunkel: Nachtblau als Grund, Papier als Schrift, Blau und Rot aufgehellt */
   --c-bg: #0b1928;
   --c-surface: #142537;
   --c-field: #08141f;
   --c-raised: #23374c;
   --c-pressed: #1b3043;
   --c-hairline: rgba(237, 231, 223, 0.12);
-  --c-card-edge: none;
+  --c-card-edge: none;    /* im Dunkeln trennen die Flächenstufen */
   --c-tab-edge: none;
   --c-text: #ede7df;
   --c-secondary: #a2b0be;
   --c-muted: #6d7c8c;
   --c-accent: #106fb8;
   --c-on-accent: #ffffff;
-  --c-accent-line: #84b6e8;
+  --c-accent-line: #84b6e8; /* helleres Blau: als Linie auf Dunkel gut sichtbar */
   --c-positive: #7cc492;
   --c-knob: #ede7df;
   --c-knob-on: #ffffff;
@@ -164,6 +106,9 @@ html[data-scheme='asphalt'] {
   --c-tint-text: #302f2c;
   --c-key: #fbfaf5;
   --c-key-shadow: 0 1px 0 rgba(48, 47, 44, 0.06), 0 1px 3px rgba(48, 47, 44, 0.16);
+  --c-title: var(--c-text);
+  --c-mark: var(--c-tint-text);
+  --c-mark-tint: var(--c-tint);
   color-scheme: light;
 }
 
@@ -611,7 +556,6 @@ button.compare-row:active { background: var(--c-pressed); }
   background: var(--c-surface);
 }
 button:disabled { opacity: .4; }
-.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c-accent); }
 /* Wochenübersicht auf der Training-Startseite */
 .week { padding: 12px 12px 16px; }
 .week-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 4px; margin-bottom: 12px; }
@@ -632,12 +576,6 @@ button:disabled { opacity: .4; }
 .week-day.trained .day { background: var(--c-tint); color: var(--c-tint-text); font-weight: 600; }
 .week-day.trained.today .day { background: var(--c-btn); border-color: transparent; color: var(--c-on-accent); box-shadow: var(--c-btn-shadow); }
 
-.reminder {
-  display: flex; align-items: center; gap: 12px; width: 100%;
-  padding: 12px 16px; border: 0; border-radius: var(--radius); box-shadow: var(--c-card-edge);
-  background: var(--c-surface); color: var(--c-text); text-align: left; font-size: 15px;
-}
-.reminder .dot { margin-left: 4px; }
 .stack > .list-group { margin: 0; }
 
 /* ---- Nächste Übung ---- */
@@ -678,11 +616,6 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 @keyframes nav-in-from-left { from { transform: translateX(-30%); filter: brightness(.92); } }
 
 /* ---- Neues Layout (v1.9) ---- */
-/* Bildschirme, deren Hauptknopf unten am Daumen sitzen soll */
-.app-main.fill { display: flex; flex-direction: column; }
-.app-main.fill > .stack { flex: 1; }
-.push-bottom { margin-top: auto; }
-
 /* Startseite: heutiges Training als Hauptkarte */
 .hero { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 20px; }
 .hero-text { display: flex; flex-direction: column; gap: 4px; }

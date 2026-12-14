@@ -1,22 +1,21 @@
 import { useSyncExternalStore } from 'react'
 
-// Erscheinungsbild: Modus (System/Hell/Dunkel) und Farbschema (Kreide/Asphalt).
+// Erscheinungsbild: Modus (System/Hell/Dunkel) und Farbschema (Blau & Rot / Paper & Asphalt).
 // Gespeichert in localStorage (nicht in der Datenbank), damit es schon vor dem
 // ersten Zeichnen bekannt ist – siehe das kleine Skript in index.html.
 
 export type ThemePref = 'system' | 'light' | 'dark'
 export type Theme = 'light' | 'dark'
-/** kreide: Kreide/Carbon mit rotem Akzent · asphalt: Paper & Asphalt, nur zwei Farben · zeitung: Papier, Blau, Rot */
-export type Scheme = 'kreide' | 'asphalt' | 'zeitung'
+/** blaurot: Zeitungspapier, Blau, Rot (Standard) · asphalt: Paper & Asphalt, nur zwei Farben */
+export type Scheme = 'blaurot' | 'asphalt'
 
 const KEY = 'plateau-theme'
 const SCHEME_KEY = 'plateau-scheme'
 const EVENT = 'plateau-theme-change'
 /** Hintergrundfarben je Schema und Modus – für die Statusleiste (theme-color). */
 export const THEME_BG: Record<Scheme, Record<Theme, string>> = {
-  kreide: { light: '#F3F2EF', dark: '#1F1E1D' },
+  blaurot: { light: '#ECE5DC', dark: '#0B1928' },
   asphalt: { light: '#EFEDE3', dark: '#302F2C' },
-  zeitung: { light: '#ECE5DC', dark: '#0B1928' },
 }
 
 const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)')
@@ -32,10 +31,10 @@ export function getThemePref(): ThemePref {
 
 export function getScheme(): Scheme {
   try {
-    const v = localStorage.getItem(SCHEME_KEY)
-    return v === 'asphalt' || v === 'zeitung' ? v : 'kreide'
+    // Alles andere (auch frühere Werte wie 'zeitung') gilt als Standard „Blau & Rot“.
+    return localStorage.getItem(SCHEME_KEY) === 'asphalt' ? 'asphalt' : 'blaurot'
   } catch {
-    return 'kreide'
+    return 'blaurot'
   }
 }
 
@@ -49,7 +48,7 @@ function applyTheme() {
   const scheme = getScheme()
   const root = document.documentElement
   root.dataset.theme = theme
-  if (scheme === 'kreide') delete root.dataset.scheme
+  if (scheme === 'blaurot') delete root.dataset.scheme
   else root.dataset.scheme = scheme
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[scheme][theme])
   window.dispatchEvent(new Event(EVENT))
@@ -57,7 +56,7 @@ function applyTheme() {
 
 export function setScheme(scheme: Scheme) {
   try {
-    if (scheme === 'kreide') localStorage.removeItem(SCHEME_KEY)
+    if (scheme === 'blaurot') localStorage.removeItem(SCHEME_KEY)
     else localStorage.setItem(SCHEME_KEY, scheme)
   } catch {
     /* privater Modus o. Ä.: dann gilt die Wahl nur bis zum Neuladen */

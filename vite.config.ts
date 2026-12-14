@@ -4,7 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
 // Hintergrund des hellen Modus (wie im CSS); der dunkle Modus setzt theme-color zur Laufzeit selbst.
-const BG = '#F3F2EF'
+const BG = '#ECE5DC'
 
 export default defineConfig({
   // GitHub Pages liefert die App unter https://<name>.github.io/<repo>/ aus.

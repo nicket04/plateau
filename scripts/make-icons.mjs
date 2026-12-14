@@ -4,15 +4,17 @@
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises'
 import sharp from 'sharp'
 
-const C = { beige: '#D8CFBC', kreide: '#F3F2EF', carbon: '#1F1E1D', red: '#721214' }
+const C = { beige: '#D8CFBC', carbon: '#1F1E1D', red: '#721214' }
+// Farben des Standard-Schemas „Blau & Rot“ für die Startbilder
+const B = { paper: '#ECE5DC', ink: '#00345E', red: '#BA2B2A', night: '#0B1928', paperText: '#EDE7DF', redLight: '#ED756B' }
 
 // App-Icon: Hintergrund, Stange + äußere Scheiben, innere Scheiben
 const ICON = { bg: C.carbon, bar: C.beige, plates: C.red }
 
 // Startbild: nur die Hantel (ohne Kachel) auf dem App-Hintergrund – passend zur Systemeinstellung
 const SPLASH = {
-  light: { bg: C.kreide, bar: C.carbon, plates: C.red },
-  dark: { bg: C.carbon, bar: C.beige, plates: C.red },
+  light: { bg: B.paper, bar: B.ink, plates: B.red },
+  dark: { bg: B.night, bar: B.paperText, plates: B.redLight },
 }
 
 /** Die Langhantel aus dem ursprünglichen Icon, auf einer 1024er-Fläche. */

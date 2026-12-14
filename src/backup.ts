@@ -161,17 +161,6 @@ export function backupFileName(kind: 'json' | 'csv', today = todayISO()): string
   return kind === 'json' ? `plateau-backup-${today}.json` : `plateau-saetze-${today}.csv`
 }
 
-// ---------- Backup-Erinnerung ----------
-
-export const REMINDER_DAYS = 14
-
-/** Erinnern, wenn es Trainings gibt und das letzte Backup fehlt oder älter als 14 Tage ist. */
-export function needsBackupReminder(lastBackupAt: number | undefined, workoutCount: number, now = Date.now()): boolean {
-  if (workoutCount === 0) return false
-  if (lastBackupAt == null) return true
-  return now - lastBackupAt > REMINDER_DAYS * 24 * 60 * 60 * 1000
-}
-
 export function daysSince(ts: number, now = Date.now()): number {
   return Math.floor((now - ts) / (24 * 60 * 60 * 1000))
 }

@@ -5,11 +5,9 @@ import { formatDateLong, todayISO } from '../../logic'
 import { createWorkout, deleteWorkoutIfEmpty, getActiveView, setActiveView } from '../../workoutStore'
 import { startWorkoutFromTemplate } from '../../templateStore'
 import { compareByName } from '../../exercise'
-import { formatBackupAge, getLastBackupAt, needsBackupReminder } from '../../backup'
 import { Screen } from '../../components/Screen'
 import { directionFor, navigate } from '../../nav'
 import { weekDays } from '../../home'
-import { Chevron } from '../../components/ExerciseBrowser'
 import { WorkoutEditor } from './WorkoutEditor'
 import { TemplateEditor } from './TemplateEditor'
 
@@ -21,7 +19,7 @@ type View =
   | { name: 'templateEdit'; id: string }
 
 /** Training-Tab: Startseite (mit Vorlagen) → Übersicht eines Trainings → Eingabe pro Übung. */
-export function TrainingScreen({ onOpenBackup }: { onOpenBackup: () => void }) {
+export function TrainingScreen() {
   const [view, setViewState] = useState<View>({ name: 'loading' })
   const templates = useLiveQuery(() => db.templates.toArray().then((ts) => ts.sort(compareByName)), [])
 
@@ -68,7 +66,6 @@ export function TrainingScreen({ onOpenBackup }: { onOpenBackup: () => void }) {
       return (
         <Home
           onStartFree={startFree}
-          onOpenBackup={onOpenBackup}
           onStartTemplate={startFromTemplate}
           onContinue={(id) => go({ name: 'workout', workoutId: id })}
           templates={templates}
@@ -104,7 +101,6 @@ interface HomeProps {
   onStartFree: () => void
   onStartTemplate: (templateId: string) => void
   onContinue: (workoutId: string) => void
-  onOpenBackup: () => void
   templates: Template[] | undefined
   /** Vorlage im Editor öffnen (im Bearbeiten-Modus der Startseite). */
   onEditTemplate: (id: string) => void
@@ -112,14 +108,10 @@ interface HomeProps {
 }
 
 function Home(props: HomeProps) {
-  const { onStartFree, onStartTemplate, onContinue, onOpenBackup, templates, onEditTemplate, onNewTemplate } = props
+  const { onStartFree, onStartTemplate, onContinue, templates, onEditTemplate, onNewTemplate } = props
   // Bearbeiten-Modus: Antippen einer Vorlage öffnet den Editor statt das Training zu starten.
   const [editing, setEditing] = useState(false)
   const today = todayISO()
-  const backup = useLiveQuery(async () => {
-    const last = await getLastBackupAt()
-    return { last, remind: needsBackupReminder(last, await db.workouts.count()) }
-  }, [])
   const todays = useLiveQuery(async () => {
     const ws = await db.workouts.where('date').equals(today).sortBy('createdAt')
     return Promise.all(
@@ -142,17 +134,6 @@ function Home(props: HomeProps) {
     <Screen title="Training" eyebrow={formatDateLong(today)}>
       <div className="stack">
         <WeekStrip today={today} />
-
-        {backup?.remind && (
-          <button className="reminder" onClick={onOpenBackup}>
-            <span className="dot" />
-            <span className="list-item-main">
-              <span>Zeit für ein Backup</span>
-              <small className="muted">Letztes Backup: {formatBackupAge(backup.last)}</small>
-            </span>
-            <Chevron />
-          </button>
-        )}
 
         {todays?.map(({ workout, exerciseCount, doneCount, setCount, templateName }) => (
           <section key={workout.id} className="card hero" aria-label="Heutiges Training">

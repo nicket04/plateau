@@ -9,13 +9,11 @@ interface Props {
   action?: ReactNode
   /** Kleine Zeile über dem Titel, z. B. das Datum. */
   eyebrow?: string
-  /** Inhalt füllt die Höhe, damit der Hauptknopf unten am Daumen sitzt. */
-  fill?: boolean
   children: ReactNode
 }
 
 /** Rahmen für jeden Bildschirm: Kopfzeile + Inhalt (Safe Areas sind im CSS berücksichtigt). */
-export function Screen({ title, onBack, backLabel = 'Zurück', action, eyebrow, fill, children }: Props) {
+export function Screen({ title, onBack, backLabel = 'Zurück', action, eyebrow, children }: Props) {
   return (
     <>
       <header className="app-header">
@@ -31,7 +29,7 @@ export function Screen({ title, onBack, backLabel = 'Zurück', action, eyebrow, 
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
       </header>
-      <main className={fill ? 'app-main fill' : 'app-main'}>{children}</main>
+      <main className="app-main">{children}</main>
     </>
   )
 }

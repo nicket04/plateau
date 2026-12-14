@@ -48,7 +48,6 @@ export function HistoryScreen() {
         <WorkoutEditor
           workoutId={view.workoutId}
           initialEntry={view.initialEntry}
-          onBack={() => go({ name: 'detail', workoutId: view.workoutId })}
           backLabel="Details"
           onDone={async () => {
             await deleteWorkoutIfEmpty(view.workoutId)

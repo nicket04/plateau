@@ -16,9 +16,9 @@ interface Props {
   workoutId: string
   /** Direkt bei dieser Übung starten (z. B. nach einem Neustart der App). */
   initialEntry?: string
+  /** Zurück-Pfeil in der Übersicht: Training schließen. */
   onDone: () => void
-  /** Zurück-Pfeil in der Übersicht (z. B. "Details" im Verlauf). */
-  onBack?: () => void
+  /** Beschriftung des Zurück-Pfeils (z. B. "Details" im Verlauf). */
   backLabel?: string
   /** Meldet, welche Übung gerade offen ist (undefined = Übersicht). */
   onViewChange?: (workoutExerciseId: string | undefined) => void
@@ -28,7 +28,7 @@ interface Props {
  * Ein Training bearbeiten: Übersicht → Übung → Sätze, plus Übung hinzufügen.
  * Wird im Training-Tab und im Verlauf verwendet.
  */
-export function WorkoutEditor({ workoutId, initialEntry, onDone, onBack, backLabel, onViewChange }: Props) {
+export function WorkoutEditor({ workoutId, initialEntry, onDone, backLabel, onViewChange }: Props) {
   const [sub, setSub] = useState<Sub>(initialEntry ? { name: 'entry', weId: initialEntry } : { name: 'overview' })
 
   const depth = (s: Sub) => ({ overview: 0, entry: 1, picker: 1, newExercise: 2 })[s.name]
@@ -49,7 +49,6 @@ export function WorkoutEditor({ workoutId, initialEntry, onDone, onBack, backLab
           onOpenExercise={(weId) => go({ name: 'entry', weId })}
           onAddExercise={() => go({ name: 'picker' })}
           onDone={onDone}
-          onBack={onBack}
           backLabel={backLabel}
         />
       )

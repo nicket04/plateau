@@ -74,7 +74,8 @@ export function compareSet(ex: Measures, today: SetValues, last: SetValues): Del
 export function stepFor(ex: Pick<Exercise, 'perDumbbell'>, field: SetField, value?: number): number {
   switch (field) {
     case 'weightKg':
-      return ex.perDumbbell ? 2 : 2.5
+      // Langhantel/Maschine 5 kg; Kurzhanteln (Gewicht pro Hantel) weiter 2 kg
+      return ex.perDumbbell ? 2 : 5
     case 'level':
     case 'reps':
       return 1

@@ -66,7 +66,7 @@ describe('compareSet', () => {
 
 describe('Plus/Minus', () => {
   it('Schrittweiten', () => {
-    expect(stepFor({ perDumbbell: false }, 'weightKg')).toBe(2.5)
+    expect(stepFor({ perDumbbell: false }, 'weightKg')).toBe(5)
     expect(stepFor({ perDumbbell: true }, 'weightKg')).toBe(2)
     expect(stepFor({ perDumbbell: false }, 'reps')).toBe(1)
     expect(stepFor({ perDumbbell: false }, 'durationSec', 45)).toBe(5)

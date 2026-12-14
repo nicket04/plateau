@@ -5,7 +5,7 @@ import { ensureSeeded } from './seed'
 import { blankTemplate, saveTemplate } from './templateStore'
 import { addExerciseToWorkout, addSet, createWorkout, getSets, setActiveView, setWorkoutExerciseNote, updateSet } from './workoutStore'
 import {
-  buildCsv, csvField, exportBackup, formatBackupAge, importBackup, needsBackupReminder, parseBackup, SCHEMA_VERSION, summarizeBackup,
+  buildCsv, csvField, exportBackup, formatBackupAge, importBackup, parseBackup, SCHEMA_VERSION, summarizeBackup,
 } from './backup'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -107,16 +107,8 @@ describe('CSV', () => {
   })
 })
 
-describe('Backup-Erinnerung', () => {
+describe('Letztes Backup', () => {
   const now = Date.UTC(2026, 11, 13)
-  it('nur wenn es Trainings gibt', () => {
-    expect(needsBackupReminder(undefined, 0, now)).toBe(false)
-    expect(needsBackupReminder(undefined, 3, now)).toBe(true)
-  })
-  it('nach mehr als 14 Tagen', () => {
-    expect(needsBackupReminder(now - 14 * DAY, 3, now)).toBe(false)
-    expect(needsBackupReminder(now - 15 * DAY, 3, now)).toBe(true)
-  })
   it('Alter als Text', () => {
     expect(formatBackupAge(undefined, now)).toBe('noch keins')
     expect(formatBackupAge(now - 1000, now)).toBe('heute')

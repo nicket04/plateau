@@ -9,9 +9,9 @@ interface Props {
   workoutId: string
   onOpenExercise: (workoutExerciseId: string) => void
   onAddExercise: () => void
+  /** Zurück-Pfeil oben links: schließt das Training (ein leeres wird dabei gelöscht). */
   onDone: () => void
-  /** Optional: Zurück-Pfeil oben (z. B. aus dem Verlauf). */
-  onBack?: () => void
+  /** Beschriftung des Zurück-Pfeils (Standard: „Training“). */
   backLabel?: string
 }
 
@@ -19,7 +19,7 @@ interface Props {
  * Übersicht eines Trainings: Datum, Fortschritt, Übungen mit den heutigen Sätzen
  * (noch nicht begonnene Übungen zeigen das letzte Mal).
  */
-export function WorkoutOverview({ workoutId, onOpenExercise, onAddExercise, onDone, onBack, backLabel }: Props) {
+export function WorkoutOverview({ workoutId, onOpenExercise, onAddExercise, onDone, backLabel = 'Training' }: Props) {
   const data = useLiveQuery(async () => {
     const workout = await db.workouts.get(workoutId)
     if (!workout) return null
@@ -44,7 +44,7 @@ export function WorkoutOverview({ workoutId, onOpenExercise, onAddExercise, onDo
   if (data === undefined) return null
   if (data === null) {
     return (
-      <Screen title="Training" onBack={onBack ?? onDone} backLabel={backLabel}>
+      <Screen title="Training" onBack={onDone} backLabel={backLabel}>
         <p className="empty muted">Dieses Training gibt es nicht mehr.</p>
       </Screen>
     )
@@ -53,11 +53,9 @@ export function WorkoutOverview({ workoutId, onOpenExercise, onAddExercise, onDo
   const { workout, items, templateName } = data
   const done = items.filter((i) => i.work.length > 0).length
   const setCount = items.reduce((n, i) => n + i.work.length, 0)
-  // Im Verlauf wird ein abgeschlossenes Training nur bearbeitet – dort heißt es „Fertig“.
-  const doneLabel = onBack ? 'Fertig' : 'Training beenden'
 
   return (
-    <Screen title={templateName ?? 'Training'} onBack={onBack} backLabel={backLabel} fill>
+    <Screen title={templateName ?? 'Training'} onBack={onDone} backLabel={backLabel}>
       <div className="stack">
         <label className="date-inline">
           <svg viewBox="0 0 24 24" aria-hidden>
@@ -122,19 +120,6 @@ export function WorkoutOverview({ workoutId, onOpenExercise, onAddExercise, onDo
         </ul>
 
         {items.length === 0 && <p className="muted center">Noch keine Übungen. Füge die erste hinzu.</p>}
-
-        <div className="push-bottom">
-          {items.length > 0 ? (
-            <button className="btn-primary btn-large" onClick={onDone}>
-              <svg viewBox="0 0 24 24" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-              {doneLabel}
-            </button>
-          ) : (
-            <button className="btn-secondary" onClick={onDone}>
-              Abbrechen
-            </button>
-          )}
-        </div>
       </div>
     </Screen>
   )
