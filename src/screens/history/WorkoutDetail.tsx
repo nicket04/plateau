@@ -55,6 +55,7 @@ export function WorkoutDetail({ workoutId, onBack, onEdit }: Props) {
     <Screen title={templateName ?? 'Training'} onBack={onBack} backLabel="Verlauf">
       <div className="stack">
         <p className="muted subtitle">{formatDateLong(workout.date)}</p>
+        {workout.note?.trim() && <p className="exercise-note static">{workout.note}</p>}
 
         {items.length === 0 && <p className="muted center">Keine Übungen eingetragen.</p>}
 

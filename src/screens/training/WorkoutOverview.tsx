@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db'
 import { formatDateLong, formatSet, pickLastSession } from '../../logic'
-import { getExerciseSessions, getSets, setWorkoutDate } from '../../workoutStore'
+import { getExerciseSessions, getSets, setWorkoutDate, setWorkoutNote } from '../../workoutStore'
 import { Screen } from '../../components/Screen'
 import { Chevron } from '../../components/ExerciseBrowser'
 
@@ -120,7 +121,43 @@ export function WorkoutOverview({ workoutId, onOpenExercise, onAddExercise, onDo
         </ul>
 
         {items.length === 0 && <p className="muted center">Noch keine Übungen. Füge die erste hinzu.</p>}
+
+        <WorkoutNote key={workout.id} workoutId={workout.id} initial={workout.note ?? ''} />
       </div>
     </Screen>
+  )
+}
+
+/**
+ * Notiz zum ganzen Training. Ohne Notiz nur ein dezenter Knopf; einmal geöffnet (oder wenn es
+ * schon eine gibt) ein Textfeld, das bei jeder Änderung speichert.
+ */
+function WorkoutNote({ workoutId, initial }: { workoutId: string; initial: string }) {
+  const [open, setOpen] = useState(initial !== '')
+  const [text, setText] = useState(initial)
+
+  if (!open) {
+    return (
+      <button className="text-btn note-add" onClick={() => setOpen(true)}>
+        <svg viewBox="0 0 24 24" aria-hidden><path d="M6 3.5h9l4 4V20.5H6zM9 12h7M9 16h5" /></svg>
+        Notiz zum Training
+      </button>
+    )
+  }
+  return (
+    <label className="field">
+      <span>Notiz zum Training</span>
+      <textarea
+        className="input"
+        rows={2}
+        autoFocus={initial === ''}
+        value={text}
+        placeholder="z. B. wenig geschlafen, Schulter gezwickt"
+        onChange={(e) => {
+          setText(e.target.value)
+          void setWorkoutNote(workoutId, e.target.value)
+        }}
+      />
+    </label>
   )
 }

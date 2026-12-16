@@ -51,10 +51,17 @@ export async function deleteWorkout(id: string): Promise<void> {
  * Ein Training ohne einen einzigen Satz enthält keine Daten (z. B. versehentlich gestartet).
  * Beim Schließen wird es samt seiner leeren Übungen entfernt.
  */
+/** Löscht ein Training ohne Sätze – außer es hat eine Notiz (die soll nicht verloren gehen). */
 export async function deleteWorkoutIfEmpty(id: string): Promise<void> {
   const weIds = await db.workoutExercises.where('workoutId').equals(id).primaryKeys()
   const setCount = await db.sets.where('workoutExerciseId').anyOf(weIds).count()
-  if (setCount === 0) await deleteWorkout(id)
+  const note = (await db.workouts.get(id))?.note?.trim()
+  if (setCount === 0 && !note) await deleteWorkout(id)
+}
+
+/** Notiz zum ganzen Training speichern (bei jeder Änderung). */
+export async function setWorkoutNote(id: string, note: string): Promise<void> {
+  await db.workouts.update(id, { note })
 }
 
 // ---------- Übungen im Training ----------

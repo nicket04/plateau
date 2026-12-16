@@ -36,6 +36,8 @@ export interface Workout {
   date: string // YYYY-MM-DD
   templateId?: string
   createdAt: number
+  /** Notiz zum ganzen Training an diesem Tag (z. B. „wenig geschlafen“). */
+  note?: string
 }
 
 export interface WorkoutExercise {

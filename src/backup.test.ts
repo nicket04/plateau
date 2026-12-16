@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
 import { ensureSeeded } from './seed'
 import { blankTemplate, saveTemplate } from './templateStore'
-import { addExerciseToWorkout, addSet, createWorkout, getSets, setActiveView, setWorkoutExerciseNote, updateSet } from './workoutStore'
+import {
+  addExerciseToWorkout, addSet, createWorkout, getSets, setActiveView, setWorkoutExerciseNote, setWorkoutNote, updateSet,
+} from './workoutStore'
 import {
   buildCsv, csvField, exportBackup, formatBackupAge, importBackup, parseBackup, SCHEMA_VERSION, summarizeBackup,
 } from './backup'
@@ -13,6 +15,7 @@ const DAY = 24 * 60 * 60 * 1000
 async function sampleData() {
   await saveTemplate({ ...blankTemplate(), name: 'Push', exerciseIds: ['seed-bankdruecken', 'seed-laufband'] })
   const w = await createWorkout('2026-12-05')
+  await setWorkoutNote(w, 'Wenig geschlafen')
   const bench = await addExerciseToWorkout(w, 'seed-bankdruecken')
   await addSet(bench)
   await addSet(bench)

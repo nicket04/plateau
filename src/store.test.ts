@@ -6,7 +6,7 @@ import { ensureSeeded } from './seed'
 import { saveTemplate, blankTemplate, startWorkoutFromTemplate } from './templateStore'
 import {
   addExerciseToWorkout, addSet, createWorkout, deleteWorkoutIfEmpty, getActiveView, getLastSession, getSets,
-  setActiveView, updateSet,
+  setActiveView, setWorkoutNote, updateSet,
 } from './workoutStore'
 
 beforeEach(async () => {
@@ -85,6 +85,20 @@ describe('Training', () => {
     await addSet(await addExerciseToWorkout(w, 'seed-dips'))
     await deleteWorkoutIfEmpty(w)
     expect(await db.workouts.get(w)).toBeDefined()
+  })
+
+  it('Training mit Notiz bleibt erhalten, auch ohne Sätze', async () => {
+    const w = await createWorkout('2026-12-16')
+    await setWorkoutNote(w, 'Schulter gezwickt, abgebrochen')
+    await deleteWorkoutIfEmpty(w)
+    expect((await db.workouts.get(w))?.note).toBe('Schulter gezwickt, abgebrochen')
+  })
+
+  it('nur Leerzeichen zählen nicht als Notiz', async () => {
+    const w = await createWorkout('2026-12-16')
+    await setWorkoutNote(w, '   ')
+    await deleteWorkoutIfEmpty(w)
+    expect(await db.workouts.get(w)).toBeUndefined()
   })
 })
 
