@@ -13,8 +13,8 @@ type MoreView = 'menu' | 'backup'
 
 /** Farbschemata zur Auswahl; die Kreise zeigen Hell, Dunkel und (falls vorhanden) den Akzent. */
 const SCHEMES: { id: Scheme; name: string; colors: string[] }[] = [
-  { id: 'blaurot', name: 'Blau & Rot', colors: ['#ECE5DC', '#0B68AE', '#BA2B2A'] },
   { id: 'asphalt', name: 'Paper & Asphalt', colors: ['#EFEDE3', '#302F2C'] },
+  { id: 'blaurot', name: 'Blau & Rot', colors: ['#ECE5DC', '#0B68AE', '#BA2B2A'] },
 ]
 
 /** Mehr-Tab: Backup, Darstellung, Infos. (Vorlagen liegen im Training-Tab.) */

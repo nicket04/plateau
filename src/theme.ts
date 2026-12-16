@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react'
 
-// Erscheinungsbild: Modus (System/Hell/Dunkel) und Farbschema (Blau & Rot / Paper & Asphalt).
+// Erscheinungsbild: Modus (System/Hell/Dunkel) und Farbschema (Paper & Asphalt / Blau & Rot).
 // Gespeichert in localStorage (nicht in der Datenbank), damit es schon vor dem
 // ersten Zeichnen bekannt ist – siehe das kleine Skript in index.html.
 
 export type ThemePref = 'system' | 'light' | 'dark'
 export type Theme = 'light' | 'dark'
-/** blaurot: Zeitungspapier, Blau, Rot (Standard) · asphalt: Paper & Asphalt, nur zwei Farben */
+/** asphalt: Paper & Asphalt, nur zwei Farben (Standard) · blaurot: Zeitungspapier, Blau, Rot */
 export type Scheme = 'blaurot' | 'asphalt'
 
 const KEY = 'plateau-theme'
@@ -31,10 +31,10 @@ export function getThemePref(): ThemePref {
 
 export function getScheme(): Scheme {
   try {
-    // Alles andere (auch frühere Werte wie 'zeitung') gilt als Standard „Blau & Rot“.
-    return localStorage.getItem(SCHEME_KEY) === 'asphalt' ? 'asphalt' : 'blaurot'
+    // Nur „Blau & Rot“ wird gespeichert; alles andere (auch kein Eintrag) ist der Standard „Paper & Asphalt“.
+    return localStorage.getItem(SCHEME_KEY) === 'blaurot' ? 'blaurot' : 'asphalt'
   } catch {
-    return 'blaurot'
+    return 'asphalt'
   }
 }
 
@@ -56,7 +56,7 @@ function applyTheme() {
 
 export function setScheme(scheme: Scheme) {
   try {
-    if (scheme === 'blaurot') localStorage.removeItem(SCHEME_KEY)
+    if (scheme === 'asphalt') localStorage.removeItem(SCHEME_KEY)
     else localStorage.setItem(SCHEME_KEY, scheme)
   } catch {
     /* privater Modus o. Ä.: dann gilt die Wahl nur bis zum Neuladen */
