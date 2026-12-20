@@ -29,6 +29,13 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [noteEditing, setNoteEditing] = useState(false)
   const [todayNoteOpen, setTodayNoteOpen] = useState(false)
+  // Bestwerte, die schon angezeigt wurden: Nur ein neu erreichter Bestwert pulsiert kurz,
+  // nicht die, die beim Öffnen schon da sind.
+  const shownBests = useRef<Set<string> | null>(null)
+  const latestBests = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    if (latestBests.current) shownBests.current = new Set([...(shownBests.current ?? latestBests.current), ...latestBests.current])
+  })
   const data = useLiveQuery(async () => {
     const we = await db.workoutExercises.get(workoutExerciseId)
     if (!we) return null
@@ -99,6 +106,8 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
   const { we, exercise, sets, last, earlier, next, position, backLabel } = data
   const rows = buildCompareRows(sets, last?.sets ?? [])
   const bests = newBestIds(exercise, sets, earlier)
+  latestBests.current = bests
+  const freshBests = new Set(shownBests.current ? [...bests].filter((id) => !shownBests.current!.has(id)) : [])
   const todayRows = rows.filter((r) => r.today)
   // Gewählter Satz: der angetippte, sonst der zuletzt angelegte.
   const active = todayRows.find((r) => r.today!.id === selectedId) ?? todayRows[todayRows.length - 1]
@@ -141,6 +150,7 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
             rows={rows}
             activeId={active?.today?.id}
             bests={bests}
+            freshBests={freshBests}
             lastDate={last ? formatDateShort(last.workout.date) : undefined}
             lastNote={last?.note?.trim()}
             onSelect={setSelectedId}
@@ -193,8 +203,10 @@ function DeltaText({ delta }: { delta: Delta | null }) {
 }
 
 /** Neuer Bestwert: besser als jeder Satz aus früheren Trainings. */
-function BestTag() {
-  return <span className="best-tag">Bestwert</span>
+function BestTag({ fresh }: { fresh: boolean }) {
+  // Nur beim ersten Erscheinen pulsieren (der Wert bleibt fest, auch wenn die Zeile neu zeichnet).
+  const [pulse] = useState(fresh)
+  return <span className={pulse ? 'best-tag pulse' : 'best-tag'}>Bestwert</span>
 }
 
 /** Nur Arbeitssätze werden verglichen – bei Aufwärmsätzen wäre das nur Rauschen. */
@@ -206,11 +218,13 @@ function rowDelta(ex: Exercise, row: CompareRow): Delta | null {
  * Vergleichstabelle: jede Zeile ein Satz, links das letzte Mal, rechts heute.
  * Der gewählte Satz klappt direkt in seiner Zeile auf (große Werte mit Tasten).
  */
-function CompareTable({ exercise, rows, activeId, bests, lastDate, lastNote, onSelect }: {
+function CompareTable({ exercise, rows, activeId, bests, freshBests, lastDate, lastNote, onSelect }: {
   exercise: Exercise
   rows: CompareRow[]
   activeId?: string
   bests: Set<string>
+  /** Gerade erst erreichte Bestwerte – deren Schild pulsiert einmal. */
+  freshBests: Set<string>
   lastDate?: string
   /** „Notiz zu heute“ aus der Einheit, die die Spalte „Zuletzt“ zeigt. */
   lastNote?: string
@@ -237,7 +251,7 @@ function CompareTable({ exercise, rows, activeId, bests, lastDate, lastNote, onS
             </div>
           )
         }
-        const mark = bests.has(row.today.id) ? <BestTag /> : <DeltaText delta={rowDelta(exercise, row)} />
+        const mark = bests.has(row.today.id) ? <BestTag fresh={freshBests.has(row.today.id)} /> : <DeltaText delta={rowDelta(exercise, row)} />
         if (selected) {
           return (
             <div key={row.key} className="compare-active">
@@ -345,17 +359,24 @@ function ActionMenu({ items, onClose }: {
   items: { label: string; icon: string; onClick: () => void; danger?: boolean }[]
   onClose: () => void
 }) {
+  // Beim Schließen erst ausblenden (gleichzeitig mit dem Hintergrund), dann entfernen.
+  const [closing, setClosing] = useState(false)
   return (
     <>
-      <div className="menu-backdrop" onClick={onClose} />
-      <div className="menu" role="menu">
+      <div
+        className={closing ? 'menu-backdrop closing' : 'menu-backdrop'}
+        onClick={() => setClosing(true)}
+        onAnimationEnd={() => closing && onClose()}
+      />
+      <div className={closing ? 'menu closing' : 'menu'} role="menu">
         {items.map((it) => (
           <button
             key={it.label}
             role="menuitem"
             className={it.danger ? 'menu-item danger' : 'menu-item'}
+            disabled={closing}
             onClick={() => {
-              onClose()
+              setClosing(true)
               it.onClick()
             }}
           >

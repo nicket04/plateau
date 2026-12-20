@@ -7,7 +7,8 @@ import {
 import { shareOrDownload } from '../../share'
 import { Screen } from '../../components/Screen'
 
-type Message = { kind: 'ok' | 'error'; text: string } | null
+/** at: Zeitpunkt, damit der Haken bei jeder neuen Meldung wieder einzeichnet. */
+type Message = { kind: 'ok' | 'error'; text: string; at?: number } | null
 
 /** Export (JSON/CSV) und Import. */
 export function BackupScreen({ onBack }: { onBack: () => void }) {
@@ -24,7 +25,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
     const result = await shareOrDownload(backupFileName('json'), JSON.stringify(file, null, 1), 'application/json')
     if (result === 'cancelled') return
     await setLastBackupAt()
-    setMessage({ kind: 'ok', text: 'Backup erstellt. Bewahre die Datei z. B. in iCloud Drive auf.' })
+    setMessage({ kind: 'ok', text: 'Backup erstellt. Bewahre die Datei z. B. in iCloud Drive auf.', at: Date.now() })
   }
 
   async function exportCsv() {
@@ -41,7 +42,7 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
       )
       if (!ok) return
       await importBackup(parsed)
-      setMessage({ kind: 'ok', text: 'Import abgeschlossen. Alle Daten wurden wiederhergestellt.' })
+      setMessage({ kind: 'ok', text: 'Import abgeschlossen. Alle Daten wurden wiederhergestellt.', at: Date.now() })
     } catch (e) {
       setMessage({ kind: 'error', text: e instanceof Error ? e.message : 'Import fehlgeschlagen.' })
     }
@@ -107,7 +108,16 @@ export function BackupScreen({ onBack }: { onBack: () => void }) {
           />
         </section>
 
-        {message && <p className={message.kind === 'error' ? 'error' : 'success'}>{message.text}</p>}
+        {message?.kind === 'error' && <p className="error">{message.text}</p>}
+        {message?.kind === 'ok' && (
+          <p key={message.at} className="success">
+            {/* Haken zeichnet sich ein (pathLength=1: Strichlänge 1 für die Animation) */}
+            <svg className="check-draw" viewBox="0 0 24 24" aria-hidden>
+              <path pathLength={1} d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            {message.text}
+          </p>
+        )}
       </div>
     </Screen>
   )
