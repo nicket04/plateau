@@ -91,7 +91,7 @@ export function WorkoutOverview({ workoutId, onOpenExercise, onAddExercise, onDo
               </span>
             </div>
             <div className="progress" aria-hidden>
-              <span style={{ width: `${Math.round((done / items.length) * 100)}%` }} />
+              <span style={{ transform: `scaleX(${done / items.length})` }} />
             </div>
           </div>
         )}

@@ -39,6 +39,15 @@
   --tap: 48px;           /* Mindesthöhe für Tap-Flächen */
   --tabbar-h: 56px;
 
+  /* ---- Bewegung (zentral) ----
+     Häufige Aktionen (Tasten, Werte) reagieren sofort und höchstens mit einem kurzen Einsinken,
+     längere Animationen nur für seltene Momente. Bei „Bewegung reduzieren“ ist alles sofort (unten). */
+  --dur-press: 120ms;     /* Taste sinkt beim Drücken ein */
+  --dur-fast: 150ms;      /* Farbwechsel, Menü auf/zu */
+  --dur-base: 200ms;      /* Schalter, Fortschrittsbalken */
+  --dur-nav: 280ms;       /* Seitenwechsel (passiert dutzende Male pro Training) */
+  --ease-nav: cubic-bezier(0.2, 0.85, 0.25, 1);
+
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.4;
@@ -231,7 +240,7 @@ html.standalone .tab-bar {
 .tab-icon {
   width: 56px; height: 30px; border-radius: 15px;
   display: flex; align-items: center; justify-content: center;
-  transition: background-color .2s var(--ease);
+  transition: background-color var(--dur-base) var(--ease);
 }
 .tab.active .tab-icon { background: var(--c-tint); }
 .tab svg {
@@ -259,7 +268,7 @@ html.standalone .tab-bar {
   border: 0; border-radius: 26px;
   display: flex; align-items: center; justify-content: center; gap: 8px;
   font-size: 17px; font-weight: 600;
-  transition: transform .14s var(--ease), filter .14s var(--ease);
+  transition: transform var(--dur-press) var(--ease), filter var(--dur-press) var(--ease);
 }
 .btn-primary { background: var(--c-btn); color: var(--c-on-accent); box-shadow: var(--c-btn-shadow); }
 .btn-secondary { background: var(--c-tint); color: var(--c-tint-text); }
@@ -321,14 +330,14 @@ select.input {
   border-radius: 16px;
   background: var(--c-muted);
   position: relative;
-  transition: background .2s;
+  transition: background var(--dur-base) var(--ease);
 }
 .switch::after {
   content: '';
   position: absolute; top: 2px; left: 2px;
   width: 27px; height: 27px; border-radius: 50%;
   background: var(--c-knob);
-  transition: transform .2s;
+  transition: transform var(--dur-base) var(--ease);
 }
 .switch:checked { background: var(--c-accent); }
 .switch:checked::after { transform: translateX(20px); background: var(--c-knob-on, var(--c-knob)); }
@@ -488,7 +497,7 @@ button.compare-row:active { background: var(--c-pressed); }
   font-size: 28px; font-weight: 400; line-height: 1;
   display: flex; align-items: center; justify-content: center;
   touch-action: manipulation;
-  transition: background-color .1s, transform .1s;
+  transition: background-color var(--dur-press) var(--ease), transform var(--dur-press) var(--ease);
 }
 .step-btn:active { background: var(--c-pressed); transform: scale(.96); }
 
@@ -599,8 +608,8 @@ button:disabled { opacity: .4; }
 .tab-bar { view-transition-name: tabbar; }
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: .4s;
-  animation-timing-function: cubic-bezier(.2, .85, .25, 1);
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-nav);
 }
 /* vorwärts: neue Seite kommt von rechts, die alte weicht etwas nach links und dunkelt ab */
 html[data-nav='forward']::view-transition-new(root) {
@@ -629,7 +638,8 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 .hero .hero-title { margin: 0; color: var(--c-text); font-weight: 600; font-family: 'Inter Tight', 'Inter', system-ui, sans-serif; font-size: 26px; line-height: 1.2; letter-spacing: -0.015em; }
 .hero-meta { font-size: 15px; color: var(--c-secondary); font-variant-numeric: tabular-nums; }
 .progress { height: 6px; border-radius: 3px; background: var(--c-field); overflow: hidden; }
-.progress > span { display: block; height: 100%; border-radius: 3px; background: var(--c-tint-text); transition: width .3s var(--ease); }
+/* Breite per scaleX (flüssiger als width zu animieren); die Rundung kommt vom Rahmen. */
+.progress > span { display: block; height: 100%; background: var(--c-tint-text); transform-origin: left; transition: transform var(--dur-base) var(--ease); }
 
 /* Abschnitts-Kopf mit Aktion rechts */
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 4px -8px; }
@@ -648,7 +658,7 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
   height: 92px; padding: 14px; border: 0; border-radius: 16px;
   background: var(--c-surface); box-shadow: var(--c-card-edge); color: var(--c-text); text-align: left;
   display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
-  transition: transform .14s var(--ease);
+  transition: transform var(--dur-press) var(--ease);
 }
 .template-tile:active { transform: scale(.97); }
 .tile-text { align-self: flex-start; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -668,7 +678,7 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
   border: 1.5px dashed var(--c-muted); background: none; color: var(--c-text);
   display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
   font-size: 15px; font-weight: 500; text-align: left;
-  transition: transform .14s var(--ease);
+  transition: transform var(--dur-press) var(--ease);
 }
 .free-card:active { transform: scale(.98); background: var(--c-pressed); }
 .free-card svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
@@ -700,7 +710,7 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
   flex: none; display: flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 16px;
   border: 1px solid var(--c-hairline); background: none; color: var(--c-secondary);
   font-size: 13px; font-weight: 500;
-  transition: background-color .15s var(--ease), color .15s var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .chip-toggle.on { border-color: transparent; background: var(--c-tint); color: var(--c-tint-text); }
 .wells { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
@@ -720,7 +730,7 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
   background: var(--c-key); box-shadow: var(--c-key-shadow); color: var(--c-text);
   display: flex; align-items: center; justify-content: center;
   touch-action: manipulation;
-  transition: transform .1s var(--ease), box-shadow .1s var(--ease);
+  transition: transform var(--dur-press) var(--ease), box-shadow var(--dur-press) var(--ease);
 }
 /* Taste sinkt beim Drücken leicht ein */
 .key:active { transform: translateY(1px) scale(.97); box-shadow: none; }
@@ -740,13 +750,13 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 }
 .more-btn:active { filter: brightness(.9); }
 .more-btn svg { width: 20px; height: 20px; fill: currentColor; }
-.menu-backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.18); animation: fade-in .15s var(--ease); }
+.menu-backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.18); animation: fade-in var(--dur-fast) var(--ease); }
 .menu {
   position: fixed; z-index: 31;
   top: calc(env(safe-area-inset-top) + 50px); right: max(16px, env(safe-area-inset-right));
   width: 250px; border-radius: 14px; overflow: hidden;
   background: var(--c-raised); box-shadow: 0 0 0 1px var(--c-hairline), 0 12px 32px -8px rgba(0, 0, 0, 0.45);
-  transform-origin: top right; animation: menu-in .16s var(--ease);
+  transform-origin: top right; animation: menu-in var(--dur-fast) var(--ease);
 }
 .menu-item {
   width: 100%; min-height: 48px; padding: 0 16px;
@@ -759,7 +769,6 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 .menu-item svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes menu-in { from { opacity: 0; transform: scale(.94); } }
-@media (prefers-reduced-motion: reduce) { .menu, .menu-backdrop { animation: none; } }
 
 /* Mehr → Darstellung: Auswahl des Farbschemas */
 .card .card-sub { margin: 16px 0 8px; }
@@ -769,10 +778,20 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
   display: flex; align-items: center; gap: 12px;
   border: 2px solid transparent; background: var(--c-field); color: var(--c-text);
   font-size: 15px; font-weight: 500; text-align: left; line-height: 1.2;
-  transition: border-color .15s var(--ease), transform .14s var(--ease);
+  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
 }
 .scheme-opt:active { transform: scale(.97); }
 .scheme-opt.active { border-color: var(--c-accent-line); background: var(--c-surface); }
 .scheme-swatch { flex: none; display: flex; }
 .scheme-swatch span { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--c-surface), inset 0 0 0 1px rgba(127, 127, 127, 0.35); }
 .scheme-swatch span + span { margin-left: -6px; }
+
+/* „Bewegung reduzieren“ (iOS: Bedienungshilfen → Bewegung): alle Übergänge sofort.
+   Die Seitenwechsel überspringt nav.ts in diesem Fall ganz. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

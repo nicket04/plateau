@@ -17,9 +17,10 @@ export function directionFor(fromDepth: number, toDepth: number): NavDirection {
 
 /**
  * Wartet kurz, bis der neue Bildschirm steht. Viele Bildschirme laden ihre Daten erst nach dem
- * ersten Zeichnen – ohne Warten würde eine leere Seite hereingleiten. Höchstens maxMs.
+ * ersten Zeichnen – ohne Warten würde eine leere Seite hereingleiten. Meist dauert das nur
+ * wenige Millisekunden; höchstens maxMs, damit sich ein Tipp nie verzögert anfühlt.
  */
-function waitForScreen(maxMs = 250): Promise<void> {
+function waitForScreen(maxMs = 120): Promise<void> {
   const start = performance.now()
   return new Promise((resolve) => {
     const check = () => {

@@ -143,7 +143,7 @@ function Home(props: HomeProps) {
             </div>
             {exerciseCount > 0 && (
               <div className="progress" aria-hidden>
-                <span style={{ width: `${Math.round((doneCount / exerciseCount) * 100)}%` }} />
+                <span style={{ transform: `scaleX(${doneCount / exerciseCount})` }} />
               </div>
             )}
             <button className="btn-primary" onClick={() => onContinue(workout.id)}>
