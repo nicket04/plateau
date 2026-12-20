@@ -7,7 +7,7 @@ import { flushSync } from 'react-dom'
 export type NavDirection = 'forward' | 'back'
 
 type TransitionDocument = Document & {
-  startViewTransition?: (update: () => Promise<void> | void) => { finished: Promise<void> }
+  startViewTransition?: (update: () => Promise<void> | void) => { ready: Promise<void>; finished: Promise<void> }
 }
 
 /** Richtung aus der Tiefe der Ansichten: tiefer = vorwärts, flacher = zurück. */
@@ -44,6 +44,9 @@ export function navigate(direction: NavDirection, update: () => void): void {
     flushSync(update)
     await waitForScreen()
   })
+  // Startet ein neuer Wechsel, bevor dieser fertig ist (schnelles Tippen/Wischen), bricht der
+  // Browser die Animation ab – das ist gewollt und kein Fehler.
+  transition.ready.catch(() => {})
   transition.finished.finally(() => {
     if (root.dataset.nav === direction) delete root.dataset.nav
   })
