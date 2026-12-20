@@ -165,8 +165,8 @@ html, body, #root { margin: 0; min-height: 100%; background: var(--c-bg); }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* Kein Doppeltipp-Zoom, keine Textauswahl/Lupe beim Antippen von Buttons */
 button, label, .tab-bar { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-/* Kein Gummiband-Effekt am Seitenrand, der den Hintergrund freilegt */
-html, body { overscroll-behavior-y: none; }
+/* Gummiband-Effekt am Seitenrand bleibt erlaubt (fühlt sich auf dem iPhone echt an).
+   Was beim Federn sichtbar wird, hat dieselbe Farbe wie der Hintergrund (html und body). */
 /* iOS zoomt in Eingabefelder unter 16px hinein – daher mindestens 17px. */
 input, select, textarea { font-size: 17px; }
 
