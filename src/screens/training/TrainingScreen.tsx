@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Template } from '../../db'
-import { formatDateLong, todayISO } from '../../logic'
+import { formatDateLong } from '../../logic'
+import { useToday } from '../../useToday'
 import { createWorkout, deleteWorkoutIfEmpty, getActiveView, setActiveView } from '../../workoutStore'
 import { startWorkoutFromTemplate } from '../../templateStore'
 import { compareByName } from '../../exercise'
@@ -76,13 +77,7 @@ export function TrainingScreen() {
     case 'templateEdit': {
       const existing = templates?.find((t) => t.id === view.id)
       if (view.id !== 'new' && !existing) return null
-      return (
-        <TemplateEditor
-          key={view.id}
-          template={existing}
-          onClose={() => go({ name: 'home' })}
-        />
-      )
+      return <TemplateEditor key={view.id} template={existing} onClose={() => go({ name: 'home' })} />
     }
     case 'workout':
       return (
@@ -111,7 +106,7 @@ function Home(props: HomeProps) {
   const { onStartFree, onStartTemplate, onContinue, templates, onEditTemplate, onNewTemplate } = props
   // Bearbeiten-Modus: Antippen einer Vorlage öffnet den Editor statt das Training zu starten.
   const [editing, setEditing] = useState(false)
-  const today = todayISO()
+  const today = useToday()
   const todays = useLiveQuery(async () => {
     const ws = await db.workouts.where('date').equals(today).sortBy('createdAt')
     return Promise.all(
@@ -153,7 +148,9 @@ function Home(props: HomeProps) {
             )}
             <button className="btn-primary" onClick={() => onContinue(workout.id)}>
               Fortsetzen
-              <svg viewBox="0 0 24 24" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
             </button>
           </section>
         ))}
@@ -168,7 +165,9 @@ function Home(props: HomeProps) {
                 </button>
               ) : (
                 <button className="text-btn" onClick={onNewTemplate}>
-                  <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden>
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
                   Neue Vorlage
                 </button>
               )}
@@ -194,15 +193,21 @@ function Home(props: HomeProps) {
                   </span>
                   <span className="tile-icon" aria-hidden>
                     {editing ? (
-                      <svg viewBox="0 0 24 24" className="pencil"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+                      <svg viewBox="0 0 24 24" className="pencil">
+                        <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                      </svg>
                     ) : (
-                      <svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" /></svg>
+                      <svg viewBox="0 0 24 24">
+                        <path d="M7 4.5v15l13-7.5z" />
+                      </svg>
                     )}
                   </span>
                 </button>
               ))}
               <button className="free-card" onClick={editing ? onNewTemplate : onStartFree}>
-                <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
                 {editing ? 'Neue Vorlage' : 'Freies Training'}
               </button>
             </div>
@@ -251,11 +256,21 @@ function WeekStrip({ today }: { today: string }) {
       <ol className="week-days">
         {week.days.map((d, i) => {
           const trained = week.trained.has(d)
-          const cls = ['week-day', trained && 'trained', d === today && 'today', d > today && 'future'].filter(Boolean).join(' ')
+          const cls = ['week-day', trained && 'trained', d === today && 'today', d > today && 'future']
+            .filter(Boolean)
+            .join(' ')
           return (
-            <li key={d} className={cls} aria-label={`${WEEKDAYS_LONG[i]} ${Number(d.slice(8))}.${trained ? ', trainiert' : ''}`}>
-              <span className="wd" aria-hidden>{WEEKDAYS[i]}</span>
-              <span className="day" aria-hidden>{Number(d.slice(8))}</span>
+            <li
+              key={d}
+              className={cls}
+              aria-label={`${WEEKDAYS_LONG[i]} ${Number(d.slice(8))}.${trained ? ', trainiert' : ''}`}
+            >
+              <span className="wd" aria-hidden>
+                {WEEKDAYS[i]}
+              </span>
+              <span className="day" aria-hidden>
+                {Number(d.slice(8))}
+              </span>
             </li>
           )
         })}

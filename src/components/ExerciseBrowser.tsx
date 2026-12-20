@@ -12,23 +12,45 @@ interface Props {
   emptyText?: string
   /** Wird gemeldet, damit z. B. "Neue Übung" die gewählte Kategorie übernehmen kann. */
   onFilterChange?: (filter: CategoryFilter) => void
+  /** Wird gemeldet, damit die Suche nach dem Öffnen einer Übung erhalten bleibt. */
+  onQueryChange?: (query: string) => void
+  /** Startwerte, z. B. die Suche von vorhin beim Zurückkommen von einer Übung. */
+  initialQuery?: string
+  initialFilter?: CategoryFilter
   /** Zuletzt benutzte Übungen – erscheinen ganz oben, solange nicht gesucht/gefiltert wird. */
   recent?: Exercise[]
 }
 
 /** Suchfeld + Kategorie-Chips + nach Kategorie gruppierte Liste. */
-export function ExerciseBrowser({ exercises, onPick, badge, emptyText = 'Keine Übung gefunden.', onFilterChange, recent }: Props) {
-  const [query, setQuery] = useState('')
-  const [filter, setFilterState] = useState<CategoryFilter>('Alle')
+export function ExerciseBrowser({
+  exercises,
+  onPick,
+  badge,
+  emptyText = 'Keine Übung gefunden.',
+  onFilterChange,
+  onQueryChange,
+  initialQuery = '',
+  initialFilter = 'Alle',
+  recent,
+}: Props) {
+  const [query, setQueryState] = useState(initialQuery)
+  const [filter, setFilterState] = useState<CategoryFilter>(initialFilter)
   const setFilter = (f: CategoryFilter) => {
     setFilterState(f)
     onFilterChange?.(f)
+  }
+  const setQuery = (q: string) => {
+    setQueryState(q)
+    onQueryChange?.(q)
   }
 
   const groups = useMemo(() => {
     if (!exercises) return []
     // Suche verzeiht Tippfehler, fehlende Bindestriche/Leerzeichen und „ue“ statt „ü“ (siehe searchExercises).
-    const hits = searchExercises(exercises.filter((e) => filter === 'Alle' || e.category === filter), query)
+    const hits = searchExercises(
+      exercises.filter((e) => filter === 'Alle' || e.category === filter),
+      query,
+    )
     const score = new Map(hits.map((h) => [h.item.id, h.score]))
     const scoreOf = (e: Exercise) => score.get(e.id) ?? 0
     const byCategory = CATEGORIES.map((c) => ({
@@ -96,6 +118,8 @@ export function ExerciseBrowser({ exercises, onPick, badge, emptyText = 'Keine �
 
 export function Chevron() {
   return (
-    <svg className="chevron" viewBox="0 0 24 24" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
+    <svg className="chevron" viewBox="0 0 24 24" aria-hidden>
+      <path d="M9 5l7 7-7 7" />
+    </svg>
   )
 }

@@ -7,17 +7,15 @@ import { ExerciseBrowser, type CategoryFilter } from '../components/ExerciseBrow
 import { ExerciseEditor } from './ExerciseEditor'
 import { ExerciseDetail } from './ExerciseDetail'
 
-type View =
-  | { name: 'list' }
-  | { name: 'detail'; id: string }
-  | { name: 'edit'; id: string }
-  | { name: 'new' }
+type View = { name: 'list' } | { name: 'detail'; id: string } | { name: 'edit'; id: string } | { name: 'new' }
 
 /** Übungen-Tab: Liste → Detailseite (Graph) → Bearbeiten. */
 export function ExercisesScreen() {
   // useLiveQuery liest aus der Datenbank und aktualisiert die Ansicht automatisch bei Änderungen.
   const exercises = useLiveQuery(() => db.exercises.toArray(), [])
+  // Suche und Kategorie der Liste – bleiben erhalten, wenn man eine Übung öffnet und zurückkommt.
   const [filter, setFilter] = useState<CategoryFilter>('Alle')
+  const [query, setQuery] = useState('')
   const [showArchived, setShowArchived] = useState(false)
   const [view, setView] = useState<View>({ name: 'list' })
 
@@ -60,7 +58,11 @@ export function ExercisesScreen() {
           if (view.name === 'new') return go(saved ? { name: 'detail', id: saved.id } : { name: 'list' })
           // Nach Löschen gibt es die Übung nicht mehr → zurück zur Liste.
           const stillThere = await db.exercises.get(view.id)
-          go(stillThere && !(stillThere.archived && !existing?.archived) ? { name: 'detail', id: view.id } : { name: 'list' })
+          go(
+            stillThere && !(stillThere.archived && !existing?.archived)
+              ? { name: 'detail', id: view.id }
+              : { name: 'list' },
+          )
         }}
       />
     )
@@ -74,7 +76,9 @@ export function ExercisesScreen() {
       action={
         !showArchived && (
           <button className="header-btn icon" onClick={() => go({ name: 'new' })} aria-label="Neue Übung">
-            <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M12 5v14M5 12h14" />
+            </svg>
           </button>
         )
       }
@@ -83,12 +87,26 @@ export function ExercisesScreen() {
         key={showArchived ? 'archive' : 'active'}
         exercises={exercises?.filter((e) => e.archived === showArchived)}
         onPick={(e) => go({ name: 'detail', id: e.id })}
-        onFilterChange={setFilter}
+        // Das Archiv hat eine eigene, frische Suche.
+        {...(!showArchived && {
+          initialFilter: filter,
+          initialQuery: query,
+          onFilterChange: setFilter,
+          onQueryChange: setQuery,
+        })}
         emptyText={showArchived ? 'Keine archivierten Übungen.' : 'Keine Übung gefunden.'}
       />
 
       {!showArchived && archivedCount > 0 && (
-        <button className="btn-secondary" onClick={() => navigate('forward', () => { setShowArchived(true); window.scrollTo(0, 0) })}>
+        <button
+          className="btn-secondary"
+          onClick={() =>
+            navigate('forward', () => {
+              setShowArchived(true)
+              window.scrollTo(0, 0)
+            })
+          }
+        >
           Archivierte Übungen ({archivedCount})
         </button>
       )}
