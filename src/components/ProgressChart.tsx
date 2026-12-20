@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from 'recharts'
 import type { ChartMetric } from '../db'
 import { formatAxisValue, yAxisTicks, type ChartPoint } from '../chart'
@@ -16,6 +17,13 @@ interface Props {
 export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
   // Farben aus den CSS-Variablen des aktuellen Modus (Recharts braucht echte Werte).
   const theme = useTheme()
+  // Beim ersten Erscheinen zeichnet sich der Graph von links nach rechts ein (Fortschritt über
+  // die Zeit). Danach nicht mehr – auch nicht beim Wechsel von Zeitraum oder Messwert.
+  const [reveal, setReveal] = useState(true)
+  useEffect(() => {
+    const t = setTimeout(() => setReveal(false), 1200)
+    return () => clearTimeout(t)
+  }, [])
   // Auch beim Wechsel des Farbschemas neu zeichnen (die Farben kommen aus dem CSS).
   const scheme = useScheme()
   const ACCENT = cssColor('--c-accent-line')
@@ -45,6 +53,7 @@ export function ProgressChart({ points, metric, selectedId, onSelect }: Props) {
 
   return (
     <div className="chart" data-theme-key={`${scheme}-${theme}`}>
+      {reveal && <span className="chart-reveal" aria-hidden />}
       <ResponsiveContainer width="100%" height={220}>
         <LineChart data={points} margin={{ top: 12, right: 16, bottom: 4, left: 0 }}>
           <CartesianGrid stroke={HAIRLINE} vertical={false} />

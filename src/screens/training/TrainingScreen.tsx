@@ -192,15 +192,13 @@ function Home(props: HomeProps) {
                     </small>
                   </span>
                   <span className="tile-icon" aria-hidden>
-                    {editing ? (
-                      <svg viewBox="0 0 24 24" className="pencil">
-                        <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
-                      </svg>
-                    ) : (
-                      <svg viewBox="0 0 24 24">
-                        <path d="M7 4.5v15l13-7.5z" />
-                      </svg>
-                    )}
+                    {/* Beide Symbole liegen übereinander und überblenden weich (siehe .icon-off). */}
+                    <svg viewBox="0 0 24 24" className={editing ? 'play icon-off' : 'play'}>
+                      <path d="M7 4.5v15l13-7.5z" />
+                    </svg>
+                    <svg viewBox="0 0 24 24" className={editing ? 'pencil' : 'pencil icon-off'}>
+                      <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+                    </svg>
                   </span>
                 </button>
               ))}

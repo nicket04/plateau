@@ -46,8 +46,11 @@
   --dur-fast: 150ms;      /* Farbwechsel, Menü auf/zu */
   --dur-base: 200ms;      /* Schalter, Fortschrittsbalken */
   --dur-nav: 280ms;       /* Seitenwechsel (passiert dutzende Male pro Training) */
+  --dur-reveal: 500ms;    /* seltener Auftritt: Graph zeichnet sich ein */
+  --dur-icon: 180ms;      /* Symbol wechselt (überblenden mit Unschärfe) */
   --dur-emph: 300ms;      /* seltene Bestätigung: Bestwert, Backup erstellt */
   --ease-nav: cubic-bezier(0.2, 0.85, 0.25, 1);
+  --ease-reveal: cubic-bezier(0.33, 1, 0.68, 1);  /* ruhiges ease-out für Auftritte */
   --dim: rgba(0, 0, 0, 0.35);   /* Hintergrund hinter Menüs (dunkel: stärker, siehe unten) */
   --dim-blur: 3px;
 
@@ -535,7 +538,17 @@ button.compare-row:active { background: var(--c-pressed); }
 
 /* ---- Übungs-Detailseite ---- */
 .exercise-note.static { margin: 0; color: var(--c-text); }
-.chart { margin: 0 -8px; touch-action: pan-y; }
+.chart { position: relative; margin: 0 -8px; touch-action: pan-y; }
+/* Einzeichnen: Eine Fläche in Kartenfarbe über dem Zeichenbereich schrumpft nach rechts weg
+   und gibt die Linie von links nach rechts frei (nur transform – bleibt flüssig). */
+.chart-reveal {
+  position: absolute; z-index: 1; top: 0; bottom: 0; left: 48px; right: 0;
+  background: var(--c-surface); transform-origin: right;
+  /* startet, wenn die Seite fertig hereingeschoben ist */
+  animation: chart-reveal var(--dur-reveal) var(--ease-reveal) calc(var(--dur-nav) + 40ms) both;
+  pointer-events: none;
+}
+@keyframes chart-reveal { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .chart svg { overflow: visible; }
 .chart-empty { padding: 48px 0; margin: 0; }
 .chart-selection { background: var(--c-field); border-radius: 8px; padding: 12px 16px; }
@@ -687,8 +700,13 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 .tile-icon {
   flex: none; width: 36px; height: 36px; border-radius: 50%;
   background: var(--c-tint); color: var(--c-tint-text);
-  display: flex; align-items: center; justify-content: center;
+  /* Symbole übereinander in derselben Zelle */
+  display: grid; place-items: center;
+  transition: background-color var(--dur-icon) var(--ease), color var(--dur-icon) var(--ease);
 }
+.tile-icon svg { grid-area: 1 / 1; transition: opacity var(--dur-icon) var(--ease), transform var(--dur-icon) var(--ease), filter var(--dur-icon) var(--ease); }
+/* Ausgeblendetes Symbol: klein, durchsichtig, unscharf – das neue kommt umgekehrt herein */
+.tile-icon svg.icon-off { opacity: 0; transform: scale(.8); filter: blur(4px); }
 .tile-icon svg { width: 15px; height: 15px; fill: currentColor; margin-left: 2px; }
 .template-tile.editing .tile-icon { background: none; color: var(--c-secondary); }
 .tile-icon svg.pencil { width: 18px; height: 18px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
@@ -824,6 +842,7 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
   *, *::before, *::after {
     transition-duration: 1ms !important;
     animation-duration: 1ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
 }
