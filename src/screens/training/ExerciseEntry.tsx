@@ -132,7 +132,7 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
         </span>
       }
     >
-      <div className="stack">
+      <div className="stack entry-stack">
         <ExerciseNote exercise={exercise} editing={noteEditing} onEdit={() => setNoteEditing(true)} onDone={() => setNoteEditing(false)} />
 
         {rows.length > 0 ? (
@@ -149,11 +149,6 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
           <p className="muted entry-empty">Noch keine frühere Einheit. Leg los mit dem ersten Satz.</p>
         )}
 
-        <button className="btn-primary btn-large" onClick={add}>
-          <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
-          Satz hinzufügen
-        </button>
-
         {(todayNoteOpen || we.note) && (
           <TodayNote workoutExerciseId={we.id} initial={we.note ?? ''} autoFocus={todayNoteOpen && !we.note} onFocus={() => setTodayNoteOpen(true)} />
         )}
@@ -169,6 +164,12 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
             <Chevron />
           </button>
         )}
+
+        {/* Hauptaktion unten im Daumenbereich: bleibt über der Tab-Leiste stehen. */}
+        <button className="btn-primary btn-large sticky-bottom entry-add" onClick={add}>
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+          Satz hinzufügen
+        </button>
       </div>
 
       {menuOpen && (

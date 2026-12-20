@@ -357,10 +357,11 @@ select.input {
 }
 .search { background: var(--c-surface); border-color: transparent; box-shadow: var(--c-card-edge); }
 
-.chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
+/* Oben/unten 4px mehr Platz, damit die Tap-Fläche der Chips (44pt) nicht abgeschnitten wird. */
+.chips { display: flex; gap: 8px; overflow-x: auto; margin: -4px -16px 0; padding: 4px 16px 8px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
-  flex: none;
+  flex: none; position: relative;
   min-height: 36px; padding: 0 16px;
   border: 0; border-radius: 18px;
   background: var(--c-surface); color: var(--c-text);
@@ -368,6 +369,9 @@ select.input {
   font-size: 15px;
 }
 .chip.active { background: var(--c-accent); color: var(--c-on-accent); }
+/* Unsichtbar größere Tap-Fläche: kleine Knöpfe sehen gleich aus, treffen sich aber wie 44pt. */
+.chip::after, .chip-toggle::after, .more-btn::after { content: ''; position: absolute; inset: -4px; }
+.chip::after { inset: -4px 0; }
 
 .list-group { margin: 16px 0; }
 .list-group h2 { margin: 0 4px 8px; }
@@ -486,7 +490,7 @@ button.compare-row:active { background: var(--c-pressed); }
 /* Gewählter Satz groß mit Plus/Minus */
 .set-editor { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 14px; }
 .editor-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.quiet-btn { min-height: 36px; padding: 0 4px; border: 0; background: none; color: var(--c-secondary); font-size: 13px; font-weight: 500; }
+.quiet-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--c-secondary); font-size: 13px; font-weight: 500; }
 .quiet-btn:active { opacity: .6; }
 
 .num-field { flex: 1; }
@@ -549,12 +553,17 @@ button.compare-row:active { background: var(--c-pressed); }
   font-size: 12px; font-weight: 600; margin-right: 8px;
 }
 .icon-btn {
-  flex: none; width: 40px; height: 44px;
+  flex: none; width: 44px; height: 44px;
   display: flex; align-items: center; justify-content: center;
   background: none; border: 0; color: var(--c-text);
 }
 .icon-btn:disabled { opacity: .2; }
 .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Satz-Eingabe: Seite füllt den Bildschirm, „Satz hinzufügen“ sitzt unten im Daumenbereich
+   (bei kurzer Seite ganz unten, bei langer bleibt er über der Tab-Leiste stehen). */
+.app-main:has(> .entry-stack) { display: flex; flex-direction: column; }
+.entry-stack { flex: 1; }
+.entry-add { margin-top: auto; z-index: 5; }
 .sticky-bottom {
   position: sticky;
   bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
@@ -690,7 +699,8 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
   color: var(--c-secondary); font-size: 15px; font-weight: 500;
 }
 .date-inline svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.date-inline input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; }
+/* Das unsichtbare Datumsfeld ist etwas größer als die Zeile: 44pt hoch zum Antippen. */
+.date-inline input { position: absolute; inset: -6px -4px; width: calc(100% + 8px); height: calc(100% + 12px); opacity: 0; border: 0; padding: 0; }
 /* Notiz vom letzten Training mit derselben Vorlage, oben in der Übersicht */
 .last-note { margin: 0 4px; padding-left: 12px; border-left: 2px solid var(--c-muted); }
 .last-note p { margin: 0; color: var(--c-secondary); white-space: pre-wrap; }
@@ -707,7 +717,7 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 
 /* Satz-Eingabe: Unterzeile, Aufwärm-Schalter, Werte nebeneinander mit Tasten */
 .chip-toggle {
-  flex: none; display: flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 16px;
+  flex: none; position: relative; display: flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 18px;
   border: 1px solid var(--c-hairline); background: none; color: var(--c-secondary);
   font-size: 13px; font-weight: 500;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
@@ -726,7 +736,7 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 .well .input.num:focus { background: var(--c-surface); outline: none; box-shadow: 0 0 0 2px var(--c-tint-text); }
 .keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .key {
-  height: 44px; border: 0; border-radius: 12px;
+  height: 52px; border: 0; border-radius: 12px;
   background: var(--c-key); box-shadow: var(--c-key-shadow); color: var(--c-text);
   display: flex; align-items: center; justify-content: center;
   touch-action: manipulation;
@@ -744,7 +754,7 @@ html[data-nav='back']::view-transition-new(root) { animation-name: nav-in-from-l
 /* Satz-Eingabe: „…“-Knopf oben rechts und sein Menü */
 .header-actions { display: flex; align-items: center; gap: 4px; }
 .more-btn {
-  flex: none; width: 36px; height: 36px; margin: 4px 4px 4px 0; border-radius: 50%; border: 0;
+  flex: none; position: relative; width: 36px; height: 36px; margin: 4px 4px 4px 0; border-radius: 50%; border: 0;
   background: var(--c-tint); color: var(--c-tint-text);
   display: flex; align-items: center; justify-content: center;
 }
