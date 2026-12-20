@@ -4,8 +4,10 @@ dev-dist
 .DS_Store
 *.log
 *.tsbuildinfo
-# lokale Einstellungen von Claude Code
-.claude/
+# lokale Einstellungen von Claude Code (nur settings.json mit den Hooks wird mitversioniert)
+.claude/*
+!.claude/settings.json
+CLAUDE.local.md
 # Projektunterlagen, die nur lokal bleiben (Kopien der Icons liegen in public/)
 /plateau-spec.md
 /gym-journal-spec.md
