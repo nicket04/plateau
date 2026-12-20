@@ -167,10 +167,22 @@ export interface Session {
  * Die letzte Einheit einer Übung vor dem aktuellen Training:
  * andere Trainings, die früher liegen; das neueste davon, das auch Sätze enthält.
  */
-export function pickLastSession(candidates: Session[], current: Workout): Session | null {
+export function pickLastSession<S extends Session>(candidates: S[], current: Workout): S | null {
   const earlier = candidates
     .filter((c) => c.workout.id !== current.id && isEarlier(c.workout, current) && c.sets.length > 0)
     .sort((a, b) => (isEarlier(a.workout, b.workout) ? 1 : -1))
+  return earlier[0] ?? null
+}
+
+/**
+ * Das letzte frühere Training mit derselben Vorlage (für die Notiz vom letzten Mal).
+ * Freies Training ohne Vorlage → null.
+ */
+export function pickLastOfTemplate(workouts: Workout[], current: Workout): Workout | null {
+  if (!current.templateId) return null
+  const earlier = workouts
+    .filter((w) => w.id !== current.id && w.templateId === current.templateId && isEarlier(w, current))
+    .sort((a, b) => (isEarlier(a, b) ? 1 : -1))
   return earlier[0] ?? null
 }
 

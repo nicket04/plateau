@@ -1,6 +1,6 @@
 // Alle Schreib-/Lesezugriffe rund um Trainings. Jede Änderung wird sofort gespeichert.
 import { db, newId, type Workout, type WorkoutSet } from './db'
-import { pickLastSession, prefillSet, todayISO, type Session, type SetValues } from './logic'
+import { pickLastOfTemplate, pickLastSession, prefillSet, todayISO, type Session, type SetValues } from './logic'
 import type { ExerciseSession } from './chart'
 import { applyStep, type SetField } from './entry'
 import { recentExerciseIds } from './home'
@@ -133,6 +133,23 @@ export async function getRecentExerciseIds(limit = 20): Promise<string[]> {
 export async function getLastSession(exerciseId: string, current: Workout): Promise<Session | null> {
   const sessions = await getExerciseSessions(exerciseId)
   return pickLastSession(sessions, current)
+}
+
+/**
+ * Notiz vom letzten Training mit derselben Vorlage. „Letztes Mal“ ist das neueste frühere
+ * Training dieser Vorlage, das stattgefunden hat (mit Sätzen oder einer Notiz) –
+ * hatte es keine Notiz, gibt es auch keinen Hinweis.
+ */
+export async function getLastTemplateNote(current: Workout): Promise<{ date: string; note: string } | null> {
+  if (!current.templateId) return null
+  const same = await db.workouts.filter((w) => w.templateId === current.templateId && w.id !== current.id).toArray()
+  if (same.length === 0) return null
+  const wes = await db.workoutExercises.where('workoutId').anyOf(same.map((w) => w.id)).toArray()
+  const withSets = new Set((await db.sets.where('workoutExerciseId').anyOf(wes.map((we) => we.id)).uniqueKeys()).map(String))
+  const happened = new Set(wes.filter((we) => withSets.has(we.id)).map((we) => we.workoutId))
+  const last = pickLastOfTemplate(same.filter((w) => happened.has(w.id) || w.note?.trim()), current)
+  const note = last?.note?.trim()
+  return last && note ? { date: last.date, note } : null
 }
 
 /** Neuen, vorbefüllten Satz anlegen. Gibt die id des neuen Satzes zurück. */

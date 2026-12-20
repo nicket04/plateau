@@ -5,8 +5,7 @@ import { db } from './db'
 import { ensureSeeded } from './seed'
 import { saveTemplate, blankTemplate, startWorkoutFromTemplate } from './templateStore'
 import {
-  addExerciseToWorkout, addSet, createWorkout, deleteWorkoutIfEmpty, getActiveView, getLastSession, getSets,
-  setActiveView, setWorkoutNote, updateSet,
+  addExerciseToWorkout, addSet, createWorkout, deleteWorkoutIfEmpty, getActiveView, getLastSession, getLastTemplateNote, getSets, setActiveView, setWorkoutNote, updateSet,
 } from './workoutStore'
 
 beforeEach(async () => {
@@ -99,6 +98,37 @@ describe('Training', () => {
     await setWorkoutNote(w, '   ')
     await deleteWorkoutIfEmpty(w)
     expect(await db.workouts.get(w)).toBeUndefined()
+  })
+})
+
+describe('Notiz vom letzten Mal', () => {
+  async function done(date: string, templateId?: string, note?: string) {
+    const w = await createWorkout(date, templateId)
+    await addSet(await addExerciseToWorkout(w, 'seed-dips'))
+    if (note !== undefined) await setWorkoutNote(w, note)
+    return w
+  }
+  const current = async (date: string, templateId?: string) => (await db.workouts.get(await createWorkout(date, templateId)))!
+
+  it('zeigt die Notiz vom letzten Training derselben Vorlage', async () => {
+    await done('2026-12-06', 'push', 'alt')
+    await done('2026-12-13', 'push', '  Schulter gezwickt  ')
+    await done('2026-12-15', 'beine', 'andere Vorlage')
+    await createWorkout('2026-12-16', 'push') // nie stattgefunden: keine Sätze, keine Notiz
+    expect(await getLastTemplateNote(await current('2026-12-20', 'push'))).toEqual({ date: '2026-12-13', note: 'Schulter gezwickt' })
+  })
+  it('ein Training nur mit Notiz zählt auch als letztes Mal', async () => {
+    await done('2026-12-06', 'push', 'alt')
+    const w = await createWorkout('2026-12-13', 'push')
+    await setWorkoutNote(w, 'abgebrochen')
+    expect((await getLastTemplateNote(await current('2026-12-20', 'push')))?.note).toBe('abgebrochen')
+  })
+  it('letztes Mal ohne Notiz oder freies Training → kein Hinweis', async () => {
+    await done('2026-12-06', 'push', 'alt')
+    await done('2026-12-13', 'push')
+    expect(await getLastTemplateNote(await current('2026-12-20', 'push'))).toBeNull()
+    await done('2026-12-14', undefined, 'frei')
+    expect(await getLastTemplateNote(await current('2026-12-20'))).toBeNull()
   })
 })
 

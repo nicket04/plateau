@@ -142,6 +142,7 @@ export function ExerciseEntry({ workoutExerciseId, onBack, onOpen }: Props) {
             activeId={active?.today?.id}
             bests={bests}
             lastDate={last ? formatDateShort(last.workout.date) : undefined}
+            lastNote={last?.note?.trim()}
             onSelect={setSelectedId}
           />
         ) : (
@@ -204,12 +205,14 @@ function rowDelta(ex: Exercise, row: CompareRow): Delta | null {
  * Vergleichstabelle: jede Zeile ein Satz, links das letzte Mal, rechts heute.
  * Der gewählte Satz klappt direkt in seiner Zeile auf (große Werte mit Tasten).
  */
-function CompareTable({ exercise, rows, activeId, bests, lastDate, onSelect }: {
+function CompareTable({ exercise, rows, activeId, bests, lastDate, lastNote, onSelect }: {
   exercise: Exercise
   rows: CompareRow[]
   activeId?: string
   bests: Set<string>
   lastDate?: string
+  /** „Notiz zu heute“ aus der Einheit, die die Spalte „Zuletzt“ zeigt. */
+  lastNote?: string
   onSelect: (id: string) => void
 }) {
   return (
@@ -257,6 +260,12 @@ function CompareTable({ exercise, rows, activeId, bests, lastDate, onSelect }: {
           </button>
         )
       })}
+      {lastNote && (
+        <p className="compare-note">
+          <small>Notiz vom {lastDate}</small>
+          {lastNote}
+        </p>
+      )}
     </section>
   )
 }

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db'
-import { formatDateLong, formatSet, pickLastSession } from '../../logic'
-import { getExerciseSessions, getSets, setWorkoutDate, setWorkoutNote } from '../../workoutStore'
+import { formatDateLong, formatDateShort, formatSet, pickLastSession } from '../../logic'
+import { getExerciseSessions, getLastTemplateNote, getSets, setWorkoutDate, setWorkoutNote } from '../../workoutStore'
 import { Screen } from '../../components/Screen'
 import { Chevron } from '../../components/ExerciseBrowser'
 
@@ -39,7 +39,9 @@ export function WorkoutOverview({ workoutId, onOpenExercise, onAddExercise, onDo
         return { we, exercise, sets, work, last }
       }),
     )
-    return { workout, templateName: template?.name, items }
+    // Notiz vom letzten Training mit derselben Vorlage – als Hinweis oben
+    const lastNote = await getLastTemplateNote(workout)
+    return { workout, templateName: template?.name, items, lastNote }
   }, [workoutId])
 
   if (data === undefined) return null
@@ -51,7 +53,7 @@ export function WorkoutOverview({ workoutId, onOpenExercise, onAddExercise, onDo
     )
   }
 
-  const { workout, items, templateName } = data
+  const { workout, items, templateName, lastNote } = data
   const done = items.filter((i) => i.work.length > 0).length
   const setCount = items.reduce((n, i) => n + i.work.length, 0)
 
@@ -70,6 +72,13 @@ export function WorkoutOverview({ workoutId, onOpenExercise, onAddExercise, onDo
             onChange={(e) => e.target.value && setWorkoutDate(workout.id, e.target.value)}
           />
         </label>
+
+        {lastNote && (
+          <div className="last-note">
+            <small>Letztes Mal · {formatDateShort(lastNote.date)}</small>
+            <p>{lastNote.note}</p>
+          </div>
+        )}
 
         {items.length > 0 && (
           <div className="progress-row">

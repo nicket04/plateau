@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Category, Exercise } from '../db'
-import { CATEGORIES, compareByName, measureSummary, searchKey } from '../exercise'
+import { CATEGORIES, compareByName, measureSummary, searchExercises, searchWords } from '../exercise'
 
 export type CategoryFilter = Category | 'Alle'
 
@@ -27,19 +27,24 @@ export function ExerciseBrowser({ exercises, onPick, badge, emptyText = 'Keine �
 
   const groups = useMemo(() => {
     if (!exercises) return []
-    const q = searchKey(query.trim())
-    const visible = exercises
-      .filter((e) => filter === 'Alle' || e.category === filter)
-      .filter((e) => !q || searchKey(e.name).includes(q) || searchKey(e.note).includes(q))
+    // Suche verzeiht Tippfehler, fehlende Bindestriche/Leerzeichen und „ue“ statt „ü“ (siehe searchExercises).
+    const hits = searchExercises(exercises.filter((e) => filter === 'Alle' || e.category === filter), query)
+    const score = new Map(hits.map((h) => [h.item.id, h.score]))
+    const scoreOf = (e: Exercise) => score.get(e.id) ?? 0
     const byCategory = CATEGORIES.map((c) => ({
       key: c,
       title: c as string,
-      items: visible.filter((e) => e.category === c).sort(compareByName),
+      items: hits
+        .map((h) => h.item)
+        .filter((e) => e.category === c)
+        .sort((a, b) => scoreOf(a) - scoreOf(b) || compareByName(a, b)),
     }))
-    const showRecent = !q && filter === 'Alle' && recent && recent.length > 0
-    return [...(showRecent ? [{ key: 'recent', title: 'Zuletzt benutzt', items: recent }] : []), ...byCategory].filter(
-      (g) => g.items.length > 0,
-    )
+      .filter((g) => g.items.length > 0)
+      // Beste Treffer zuerst; bei gleichem Abstand bleibt die Reihenfolge der Kategorien.
+      .sort((a, b) => scoreOf(a.items[0]) - scoreOf(b.items[0]))
+    const searching = searchWords(query).length > 0
+    const showRecent = !searching && filter === 'Alle' && recent && recent.length > 0
+    return [...(showRecent ? [{ key: 'recent', title: 'Zuletzt benutzt', items: recent }] : []), ...byCategory]
   }, [exercises, query, filter, recent])
 
   return (

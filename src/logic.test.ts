@@ -3,7 +3,7 @@ import type { Exercise, Workout, WorkoutSet } from './db'
 import {
   compareWorkoutsNewestFirst, formatDateWeekday, formatMonth, groupByMonth, moveItem,
   durationFromInput, formatDateShort, formatDuration, formatSet, isEarlier, parseDecimal, parseInteger,
-  pickLastSession, prefillSet, todayISO, type Session,
+  pickLastOfTemplate, pickLastSession, prefillSet, todayISO, type Session,
 } from './logic'
 
 type Ex = Pick<Exercise, 'load' | 'perDumbbell' | 'tracksReps' | 'tracksTime'>
@@ -136,6 +136,23 @@ describe('Letztes Mal', () => {
   })
   it('isEarlier', () => {
     expect(isEarlier(workout('x', '2026-01-01', 9), workout('y', '2026-01-02', 1))).toBe(true)
+  })
+})
+
+describe('Letztes Training derselben Vorlage', () => {
+  const tpl = (id: string, date: string, templateId?: string): Workout => ({ ...workout(id, date), templateId })
+  const current = tpl('cur', '2026-12-20', 'push')
+
+  it('nimmt das neueste frühere Training mit derselben Vorlage', () => {
+    const all = [
+      tpl('a', '2026-12-06', 'push'), tpl('b', '2026-12-13', 'push'), tpl('beine', '2026-12-16', 'beine'),
+      tpl('frei', '2026-12-17'), tpl('later', '2026-12-24', 'push'), current,
+    ]
+    expect(pickLastOfTemplate(all, current)?.id).toBe('b')
+  })
+  it('freies Training oder kein früheres → null', () => {
+    expect(pickLastOfTemplate([tpl('a', '2026-12-06')], tpl('cur', '2026-12-20'))).toBeNull()
+    expect(pickLastOfTemplate([current], current)).toBeNull()
   })
 })
 
